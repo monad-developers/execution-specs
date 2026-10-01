@@ -1999,8 +1999,13 @@ class Bogota(
     pass
 
 
-class MONAD_NEXT(MONAD_TEN, deployed=False):  # noqa: N801
-    """MONAD_NEXT fork, a placeholder identical to MONAD_TEN."""
+class MONAD_NEXT(eips.EIP8163, MONAD_TEN, deployed=False):  # noqa: N801
+    """
+    MONAD_NEXT fork.
+
+    Adopts EIP-8163 through MIP-7, which gives EXTENSION a selector byte
+    and so the extended opcodes.
+    """
 
     pass
 
