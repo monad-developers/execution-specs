@@ -201,7 +201,19 @@ def test_solo_extension_bytes(
 
 @pytest.mark.parametrize(
     "following",
-    [pytest.param(bytes([b]), id=f"0x{b:02x}") for b in range(0x100)],
+    [
+        pytest.param(
+            bytes([b]),
+            id=f"0x{b:02x}",
+            # MIP-18 defines CALLSTACKDEPTH and CALLERN.
+            marks=pytest.mark.not_valid_for(
+                "MONAD_NEXT", subsequent_forks=True
+            )
+            if b in (0x00, 0x01)
+            else (),
+        )
+        for b in range(0x100)
+    ],
 )
 def test_extension_followed_by_any_byte(
     state_test: StateTestFiller,
