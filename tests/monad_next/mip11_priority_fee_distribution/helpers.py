@@ -1,8 +1,8 @@
 """Transaction helpers for MIP-11 tests."""
 
-from execution_testing import Alloc, Transaction
+from execution_testing import Address, Alloc, Hash, Op, Transaction
 
-from .spec import BASE_FEE, MON
+from .spec import BASE_FEE, DISTRIBUTION_ACCOUNT, MON
 
 # Gas limit used by fee-bearing transactions. The accumulated priority
 # fee is exactly ``gas_limit * priority_fee_per_gas`` (Monad charges the
@@ -48,3 +48,35 @@ def make_fee_txs(
         make_fee_tx(pre, total_fee // n_txs, gas_limit=gas_limit)
         for _ in range(n_txs)
     ]
+
+
+def deploy_balance_reader(pre: Alloc) -> Address:
+    """
+    Deploy a contract storing the distribution account's balance, plus
+    one, at the slot given in calldata.
+    """
+    return pre.deploy_contract(
+        Op.SSTORE(
+            Op.CALLDATALOAD(0), Op.ADD(1, Op.BALANCE(DISTRIBUTION_ACCOUNT))
+        )
+    )
+
+
+def observer_tx(
+    pre: Alloc, reader: Address, slot: int, *, fee: int = 0
+) -> Transaction:
+    """
+    Return a transaction that has ``reader`` record the distribution
+    account's balance at ``slot`` and pays ``fee`` as its priority fee.
+    """
+    gas_limit = 100_000
+    assert fee % gas_limit == 0, "fee must be divisible by gas_limit"
+    priority_fee_per_gas = fee // gas_limit
+    return Transaction(
+        gas_limit=gas_limit,
+        max_fee_per_gas=BASE_FEE + priority_fee_per_gas,
+        max_priority_fee_per_gas=priority_fee_per_gas,
+        to=reader,
+        data=Hash(slot),
+        sender=pre.fund_eoa(),
+    )

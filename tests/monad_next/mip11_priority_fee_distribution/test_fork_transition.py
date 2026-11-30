@@ -3,7 +3,7 @@ MIP-11 priority fee routing across the fork boundary.
 
 Before the fork a transaction's priority fee is paid to the block
 coinbase; at and after the fork it accrues to the distribution account
-and is distributed to the proposer pool. The same fee-bearing
+and is distributed to the block leader's pool. The same fee-bearing
 transaction routes differently on each side of the boundary.
 """
 
@@ -17,13 +17,12 @@ from execution_testing import (
 
 from .helpers import make_fee_tx
 from .spec import (
-    FEE_DISTRIBUTION,
-    KEY_PROPOSER_VAL_ID,
+    DISTRIBUTION_ACCOUNT,
     MON,
     STAKING_PRECOMPILE,
     Validator,
+    distribute_tx,
     distribution,
-    reward_tx,
     staking_storage,
 )
 
@@ -37,11 +36,11 @@ def test_priority_fee_routing_across_fork(
 ) -> None:
     """
     A fee-bearing transaction pays the coinbase before the fork and the
-    proposer pool after it.
+    block leader's pool after it.
 
-    The pre-fork block credits the coinbase with the whole priority fee
-    and leaves fee5 empty; the post-fork block routes the same fee to
-    fee5 and distributes it to the pool, crediting the coinbase nothing.
+    The pre-fork block credits the coinbase with the whole priority fee;
+    the post-fork block routes the same fee to the distribution account
+    and distributes it to the pool, crediting the coinbase nothing.
     """
     fee = 2 * MON
     coinbase = pre.nonexistent_account()
@@ -58,20 +57,19 @@ def test_priority_fee_routing_across_fork(
     post_fork = Block(
         timestamp=15_000,
         fee_recipient=coinbase,
-        txs=[reward_tx(validator.auth), make_fee_tx(pre, fee)],
+        txs=[make_fee_tx(pre, fee), distribute_tx(validator.auth)],
     )
 
     dist = distribution(validator, fee)
     storage = staking_storage([validator])
     storage.update(dist.storage)
-    storage[KEY_PROPOSER_VAL_ID] = validator.val_id << 192
 
     blockchain_test(
         pre=pre,
         post={
             # Only the pre-fork block paid the coinbase.
             coinbase: Account(balance=fee),
-            FEE_DISTRIBUTION: None,
+            DISTRIBUTION_ACCOUNT: None,
             STAKING_PRECOMPILE: Account(
                 nonce=1, balance=dist.staking_balance, storage=storage
             ),

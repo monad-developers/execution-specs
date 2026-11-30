@@ -10,10 +10,17 @@ Spec: https://mips.monad.xyz/MIPs/MIP-11
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 
-from execution_testing import EOA, Account, Address, Transaction
+from execution_testing import (
+    EOA,
+    Account,
+    Address,
+    Hash,
+    Transaction,
+    TransactionLog,
+)
 
 STAKING_PRECOMPILE = Address(0x1000)
-FEE_DISTRIBUTION = Address(0xFEE5FEE5FEE5FEE5FEE5FEE5FEE5FEE5FEE5FEE5)
+DISTRIBUTION_ACCOUNT = Address(0x1003)
 
 # System sender that signs staking syscall transactions, with a fixed,
 # publicly known signing key.
@@ -21,10 +28,17 @@ SYSTEM_SENDER = Address(0x6F49A8F621353F12378D0046E7D7E4B9B249DC9E)
 SYSTEM_KEY = 0xB0358E6D701A955D9926676F227E40172763296B317FF554E49CDF2C2C35F8A7
 
 REWARD_SELECTOR = bytes.fromhex("791bdcf3")
+DISTRIBUTE_SELECTOR = bytes.fromhex("720a5e1d")
+
+# keccak256("ValidatorRewarded(uint64,address,uint256,uint64)")
+VALIDATOR_REWARDED_TOPIC = (
+    0x3A420A01486B6B28D6AE89C51F5C3BDE3E0E74EECBB646A0C481CCBA3AAE3754
+)
 
 MON = 10**18
 UNIT_BIAS = 10**36
 DUST_THRESHOLD = 10**9
+RESERVE_BALANCE = 10 * MON
 
 # Block base fee the framework uses for the first block; priority fee per
 # gas is derived against it so a gas-paid fee is reproduced exactly.
@@ -126,6 +140,42 @@ def reward_tx(
     )
 
 
+def distribute_tx(block_leader: Address, *, nonce: int = 0) -> Transaction:
+    """
+    Return a distribution system transaction naming ``block_leader``.
+
+    A block carrying one is left as is by the framework, which otherwise
+    appends one naming the fee recipient.
+    """
+    return Transaction(
+        ty=0,
+        nonce=nonce,
+        gas_limit=0,
+        gas_price=0,
+        to=DISTRIBUTION_ACCOUNT,
+        data=DISTRIBUTE_SELECTOR + bytes(12) + bytes(block_leader),
+        sender=EOA(key=SYSTEM_KEY),
+    )
+
+
+def validator_rewarded_log(
+    validator: Validator, amount: int, *, epoch: int = 0
+) -> TransactionLog:
+    """
+    Return the ValidatorRewarded log of distributing ``amount`` to the
+    validator's pool.
+    """
+    return TransactionLog(
+        address=STAKING_PRECOMPILE,
+        topics=[
+            Hash(VALIDATOR_REWARDED_TOPIC),
+            Hash(validator.val_id),
+            Hash(DISTRIBUTION_ACCOUNT, left_padding=True),
+        ],
+        data=Hash(amount) + Hash(epoch),
+    )
+
+
 @dataclass
 class Distribution:
     """Storage/balance deltas of distributing ``fee`` to ``validator``."""
@@ -138,10 +188,9 @@ def distribution(validator: Validator, fee: int) -> Distribution:
     """
     Return the staking-account deltas of distributing ``fee``.
 
-    Mirrors ``distribute_priority_fees``: commission to the auth
-    delegator's pool accumulator (via the reward path in these tests the
-    auth is the sole recipient of commission), remainder to the pool
-    accumulator, sub-dust remainder burned.
+    Mirrors ``syscall_distribute``: commission to the auth delegator's
+    rewards, remainder to the pool accumulator, sub-dust remainder
+    burned.
     """
     commission = fee * validator.commission // MON
     del_reward = fee - commission
