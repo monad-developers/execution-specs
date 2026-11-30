@@ -34,6 +34,7 @@ __all__ = (
     "BLS12_MAP_FP2_TO_G2_ADDRESS",
     "P256VERIFY_ADDRESS",
     "RESERVE_BALANCE_ADDRESS",
+    "DISTRIBUTION_ADDRESS",
     "STAKING_ADDRESS",
     "MONAD_PRECOMPILE_ADDRESSES",
 )
@@ -58,6 +59,7 @@ BLS12_MAP_FP2_TO_G2_ADDRESS = hex_to_address("0x11")
 P256VERIFY_ADDRESS = hex_to_address("0x100")
 STAKING_ADDRESS = hex_to_address("0x1000")
 RESERVE_BALANCE_ADDRESS = hex_to_address("0x1001")
+DISTRIBUTION_ADDRESS = hex_to_address("0x1003")
 
 # Monad-specific precompile addresses: calling these via a delegating EOA
 # must revert rather than execute as empty code.
@@ -65,5 +67,6 @@ MONAD_PRECOMPILE_ADDRESSES: frozenset = frozenset(
     {
         STAKING_ADDRESS,
         RESERVE_BALANCE_ADDRESS,
+        DISTRIBUTION_ADDRESS,
     }
 )

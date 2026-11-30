@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Final
 
 from ethereum_types.numeric import U64, Uint
 
-from ethereum.exceptions import InvalidTransaction
+from ethereum.exceptions import InvalidBlock, InvalidTransaction
 
 if TYPE_CHECKING:
     from .transactions import Transaction
@@ -142,4 +142,11 @@ class TransactionGasLimitExceededError(InvalidTransaction):
 
     Note that this is _not_ the exception thrown when bytecode execution runs
     out of gas.
+    """
+
+
+class SystemTransactionError(InvalidBlock):
+    """
+    A system transaction failed. System transactions cannot revert, so
+    the block is invalid.
     """

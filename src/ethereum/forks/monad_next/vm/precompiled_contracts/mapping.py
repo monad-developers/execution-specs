@@ -27,6 +27,7 @@ from . import (
     BLS12_MAP_FP2_TO_G2_ADDRESS,
     BLS12_MAP_FP_TO_G1_ADDRESS,
     BLS12_PAIRING_ADDRESS,
+    DISTRIBUTION_ADDRESS,
     ECRECOVER_ADDRESS,
     IDENTITY_ADDRESS,
     MODEXP_ADDRESS,
@@ -50,6 +51,7 @@ from .bls12_381.bls12_381_g2 import (
     bls12_map_fp2_to_g2,
 )
 from .bls12_381.bls12_381_pairing import bls12_pairing
+from .distribution import distribution
 from .ecrecover import ecrecover
 from .identity import identity
 from .modexp import modexp
@@ -81,4 +83,5 @@ PRE_COMPILED_CONTRACTS: Dict[Address, Callable] = {
     P256VERIFY_ADDRESS: p256verify,
     RESERVE_BALANCE_ADDRESS: reserve_balance,
     STAKING_ADDRESS: staking,
+    DISTRIBUTION_ADDRESS: distribution,
 }

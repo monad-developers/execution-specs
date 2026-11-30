@@ -29,6 +29,7 @@ from execution_testing.base_types import (
     AccessList,
     Address,
     BlobSchedule,
+    Bytes,
     StateCommitment,
 )
 from execution_testing.base_types.conversions import BytesConvertible
@@ -952,6 +953,25 @@ class BaseFork(ForkOpcodeInterface, metaclass=BaseForkMeta):
         target contract.
         """
         return 0
+
+    @classmethod
+    def distribution_account(cls) -> Address | None:
+        """
+        Return the account whose balance the system transaction ending
+        every block empties, or `None` if the fork has none.
+        """
+        return None
+
+    @classmethod
+    def distribution_system_call(
+        cls, *, block_leader: Address
+    ) -> Tuple[Address, Bytes] | None:
+        """
+        Return the target and calldata of the system transaction that
+        must end every block, or `None` if the fork has none.
+        """
+        del block_leader
+        return None
 
     @classmethod
     @abstractmethod

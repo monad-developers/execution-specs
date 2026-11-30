@@ -9,9 +9,8 @@ Introduction
 ------------
 
 Implementation of the staking precompiled contract, scoped to MIP-11:
-the reward syscall and the end-of-block priority fee distribution. Other
-selectors (getters/setters/other syscalls) are not implemented here and
-revert.
+the reward syscall and the distribution syscall. Other selectors
+(getters/setters/other syscalls) are not implemented here and revert.
 """
 
 from ethereum_types.bytes import Bytes
@@ -21,12 +20,11 @@ from ethereum.crypto.hash import Hash32
 from ethereum.state import Address
 
 from ...blocks import Log
+from ...exceptions import SystemTransactionError
 from ...state_tracker import (
     TransactionState,
     create_ether,
-    get_account,
     get_storage,
-    set_account_balance,
     set_storage,
 )
 from ...utils.hexadecimal import hex_to_address
@@ -38,12 +36,6 @@ from . import STAKING_ADDRESS
 # Sender of staking syscall transactions (reward/snapshot/epoch), signed
 # with a fixed, publicly known key.
 SYSTEM_SENDER = hex_to_address("0x6f49a8f621353f12378d0046e7d7e4b9b249dc9e")
-
-# Account that accumulates priority fees during a block; the end-of-block
-# distribution empties it. A plain account, not a precompile.
-FEE_DISTRIBUTION_ADDRESS = hex_to_address(
-    "0xfee5fee5fee5fee5fee5fee5fee5fee5fee5fee5"
-)
 
 # --- Staking state storage layout (account 0x1000) ---
 #
@@ -62,20 +54,14 @@ NS_DELEGATOR = 0x0B
 
 # Singleton slots (small keys under the implicit 0x00 namespace):
 KEY_EPOCH = 0x01
-KEY_LAST_VAL_ID = 0x03
 KEY_PROPOSER_VAL_ID = 0x04
 
 # ValExecution record field word offsets.
-VE_STAKE = 0
 VE_ACC_REWARD_PER_TOKEN = 1
-VE_COMMISSION = 2
-VE_KEYS = 3  # occupies 3 words
 VE_ADDRESS_FLAGS = 6
 VE_UNCLAIMED_REWARDS = 7
 
 # Delegator record field word offsets.
-DEL_STAKE = 0
-DEL_ACC_REWARD_PER_TOKEN = 1
 DEL_REWARDS = 2
 
 # ConsensusView record field word offsets.
@@ -123,11 +109,6 @@ def _delegator_base(val_id: int, address: Address) -> int:
     )
 
 
-def read_proposer_val_id(tx_state: TransactionState) -> int:
-    """Return the proposer validator id set this block (0 if unset)."""
-    return _slot(tx_state, KEY_PROPOSER_VAL_ID) >> 192
-
-
 def write_proposer_val_id(tx_state: TransactionState, val_id: int) -> None:
     """Store the proposer validator id for this block (left-aligned u64)."""
     _set_slot(tx_state, KEY_PROPOSER_VAL_ID, val_id << 192)
@@ -164,9 +145,26 @@ def validator_exists(tx_state: TransactionState, val_id: int) -> bool:
     return read_auth_address(tx_state, val_id) != _ZERO_ADDRESS
 
 
+def checked(value: int) -> int:
+    """
+    Return ``value`` if it fits 256 bits.
+
+    Staking arithmetic is done on 256-bit words. Syscalls cannot revert,
+    so an overflow fails the system transaction and with it the block.
+    """
+    if value >= 2**256:
+        raise SystemTransactionError("arithmetic overflow")
+    return value
+
+
+def checked_mul_div(x: int, y: int, z: int) -> int:
+    """Return ``x * y // z``, where the product must fit 256 bits."""
+    return checked(x * y) // z
+
+
 def _add_slot(tx_state: TransactionState, key: int, delta: int) -> None:
     """Add ``delta`` to the storage word at integer key ``key``."""
-    _set_slot(tx_state, key, _slot(tx_state, key) + delta)
+    _set_slot(tx_state, key, checked(_slot(tx_state, key) + delta))
 
 
 def read_epoch(tx_state: TransactionState) -> int:
@@ -177,11 +175,10 @@ def read_epoch(tx_state: TransactionState) -> int:
 # keccak256("ValidatorRewarded(uint64,address,uint256,uint64)").
 #
 # The staking API documents this event only for ``syscallReward``.
-# Emitting it on the MIP-11 distribution path (with the distribution
-# account as ``from``) is documented in neither MIP-11 nor the staking
-# API; it is reproduced here because distribution and the reward syscall
-# share the pool-crediting path, which the client instruments with this
-# event.
+# MIP-11 has the distribution emit a validator reward event without
+# naming it; this event is used with the distribution account as
+# ``from``, since distribution and the reward syscall share the
+# pool-crediting path.
 VALIDATOR_REWARDED_TOPIC = Hash32(
     bytes.fromhex(
         "3a420a01486b6b28d6ae89c51f5c3bde3e0e74eecbb646a0c481ccba3aae3754"
@@ -227,7 +224,7 @@ def staking_distribute(
     _add_slot(
         tx_state,
         base + VE_ACC_REWARD_PER_TOKEN,
-        amount * UNIT_BIAS // active_stake,
+        checked_mul_div(amount, UNIT_BIAS, active_stake),
     )
     _add_slot(tx_state, base + VE_UNCLAIMED_REWARDS, amount)
     return _validator_rewarded_log(tx_state, val_id, from_addr, amount)
@@ -252,78 +249,13 @@ def apply_commission_to_auth_account(
 SELECTOR_SYSCALL_REWARD = bytes.fromhex("791bdcf3")
 
 
-def distribute_priority_fees(tx_state: TransactionState) -> None:
-    """
-    Distribute the distribution account's balance (MIP-11
-    ``distribution_account.distribute(block_leader)``).
-
-    The spec models this as a method on the fee5 account called by the
-    system at end of block ("no transaction can call it"); it is a direct
-    end-of-block call, and the logic lives here because fee5 has no code.
-    """
-    # 1. Load balance and clear it for the block.
-    total_balance = int(
-        get_account(tx_state, FEE_DISTRIBUTION_ADDRESS).balance
-    )
-    if total_balance == 0:
-        return
-    set_account_balance(tx_state, FEE_DISTRIBUTION_ADDRESS, U256(0))
-
-    # 2. Resolve the proposer's validator id.
-    # Divergence from the spec: it resolves ``val_id(block_leader)`` from
-    # ``block.coinbase``; here the cached ``proposer_val_id`` (set by the
-    # reward syscall and cleared each block) is read instead, so a block
-    # with no reward syscall burns the balance. Equal for a valid block
-    # whose reward names the block leader.
-    val_id = read_proposer_val_id(tx_state)
-
-    # Divergence from the spec: it omits these guards; the validator
-    # existence and active-set checks are enforced here, both burning the
-    # balance.
-    if val_id == 0 or not validator_exists(tx_state, val_id):
-        return
-    active_stake = read_consensus_stake(tx_state, val_id)
-    if active_stake == 0:
-        return
-
-    # 3-4. Commission on the pool's commission rate.
-    # Divergence from the spec's ``val_consensus``: the epoch-boundary
-    # snapshot view is not modeled here (equal off epoch boundaries).
-    commission_rate = read_consensus_commission(tx_state, val_id)
-    commission_amount = total_balance * commission_rate // MON
-    distribute_amount = total_balance - commission_amount
-
-    # 5. Credit commission to the auth delegator (always, before the dust
-    #    check). The drained balance moves into the staking contract.
-    create_ether(tx_state, STAKING_ADDRESS, U256(commission_amount))
-    apply_commission_to_auth_account(
-        tx_state,
-        val_id,
-        read_auth_address(tx_state, val_id),
-        commission_amount,
-    )
-    if distribute_amount < DUST_THRESHOLD:
-        return
-
-    # 6. Distribute the remainder to the validator pool. The returned log
-    #    is dropped (see the docstring); only the pool credit matters.
-    create_ether(tx_state, STAKING_ADDRESS, U256(distribute_amount))
-    staking_distribute(
-        tx_state,
-        val_id,
-        FEE_DISTRIBUTION_ADDRESS,
-        distribute_amount,
-        active_stake,
-    )
-
-
 def _syscall_reward(evm: Evm) -> None:
     """
     Handle the reward syscall.
 
     Mint the reward into the pool, credit commission to the auth
     delegator, and credit the remainder to the proposer pool the same way
-    ``distribute_priority_fees`` does, then set ``proposer_val_id``. The
+    ``syscall_distribute`` does, then set ``proposer_val_id``. The
     reward may be zero (proposer set with no block reward); the credits
     are then no-ops, but ValidatorRewarded is emitted unconditionally.
     """
@@ -343,7 +275,7 @@ def _syscall_reward(evm: Evm) -> None:
     raw_reward = int(evm.message.value)
     create_ether(tx_state, STAKING_ADDRESS, U256(raw_reward))
     commission_rate = read_consensus_commission(tx_state, val_id)
-    commission_amount = raw_reward * commission_rate // MON
+    commission_amount = checked_mul_div(raw_reward, commission_rate, MON)
     apply_commission_to_auth_account(
         tx_state,
         val_id,

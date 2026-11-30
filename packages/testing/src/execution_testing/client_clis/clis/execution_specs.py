@@ -263,6 +263,9 @@ class ExecutionSpecsExceptionMapper(ExceptionMapper):
             "Block access list exceeds gas limit"
         ),
         TransactionException.LOG_MISMATCH: "LogMismatchError",
+        TransactionException.SYSTEM_TRANSACTION_FAILED: (
+            "SystemTransactionError"
+        ),
     }
     mapping_regex: ClassVar[Dict[ExceptionBase, str]] = {
         # An in-range r that is not the x-coordinate of any secp256k1 point:
@@ -276,6 +279,14 @@ class ExecutionSpecsExceptionMapper(ExceptionMapper):
         # Temporary solution for issue #1981.
         TransactionException.INSUFFICIENT_MAX_FEE_PER_GAS: (
             r"InsufficientMaxFeePerGasError|InvalidBlock"
+        ),
+        BlockException.SYSTEM_TRANSACTION_MISPLACED: (
+            r"system transaction not (last|first)|"
+            r"duplicate distribution system transaction"
+        ),
+        BlockException.INVALID_SYSTEM_TRANSACTION: (
+            r"system transaction (type not legacy|missing to|"
+            r"gas non zero|invalid target|value non zero|invalid input)"
         ),
         TransactionException.TYPE_1_TX_PRE_FORK: (
             r"module '.*transactions' has no attribute "

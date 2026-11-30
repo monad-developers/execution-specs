@@ -25,6 +25,7 @@ from ethereum.exceptions import (
     InsufficientBalanceError,
     InvalidBlock,
     InvalidSenderError,
+    InvalidSignatureError,
     NonceMismatchError,
 )
 from ethereum.merkle_patricia_trie import root, trie_set
@@ -95,11 +96,14 @@ from .vm.gas import (
     calculate_total_blob_gas,
 )
 from .vm.interpreter import MessageCallOutput, process_message_call
-from .vm.precompiled_contracts import STAKING_ADDRESS, staking
-from .vm.precompiled_contracts.staking import (
-    FEE_DISTRIBUTION_ADDRESS,
-    SYSTEM_SENDER,
+from .vm.precompiled_contracts import (
+    DISTRIBUTION_ADDRESS,
+    STAKING_ADDRESS,
+    distribution,
+    staking,
 )
+from .vm.precompiled_contracts.distribution import SELECTOR_SYSCALL_DISTRIBUTE
+from .vm.precompiled_contracts.staking import SYSTEM_SENDER
 
 BASE_FEE_MAX_CHANGE_DENOMINATOR = Uint(8)
 ELASTICITY_MULTIPLIER = Uint(2)
@@ -779,6 +783,8 @@ def apply_body(
 
     execute_block_prelude(block_env)
 
+    validate_system_transactions(tuple(map(decode_transaction, transactions)))
+
     process_unchecked_system_transaction(
         block_env=block_env,
         target_address=BEACON_ROOTS_ADDRESS,
@@ -801,18 +807,14 @@ def apply_body(
         block_output=block_output,
     )
 
-    distribute_priority_fees(block_env)
-
     return block_output
 
 
 def execute_block_prelude(block_env: vm.BlockEnvironment) -> None:
     """
-    Clear the proposer validator id at the start of the block (MIP-11).
+    Clear the proposer validator id at the start of the block.
 
-    The proposer is re-established only by a reward syscall transaction;
-    absent one, end-of-block distribution finds no proposer and burns
-    the accumulated balance.
+    The proposer is re-established only by a reward syscall transaction.
     """
     prelude_state = TransactionState(parent=block_env.state)
     if account_exists(prelude_state, STAKING_ADDRESS):
@@ -820,17 +822,85 @@ def execute_block_prelude(block_env: vm.BlockEnvironment) -> None:
         incorporate_tx_into_block(prelude_state)
 
 
-def distribute_priority_fees(block_env: vm.BlockEnvironment) -> None:
+def is_system_transaction(tx: Transaction) -> bool:
     """
-    Distribute the priority fees accumulated this block (MIP-11).
+    Return whether the transaction is signed by the system sender.
 
-    Direct end-of-block call into the staking distribution logic. The
-    distribution is not a transaction; it credits the proposer pool and
-    empties the distribution account.
+    A transaction with an unrecoverable sender is a user transaction; it
+    is rejected when processed.
     """
-    dist_state = TransactionState(parent=block_env.state)
-    staking.distribute_priority_fees(dist_state)
-    incorporate_tx_into_block(dist_state)
+    try:
+        chain_id(tx)
+        return recover_sender(tx) == SYSTEM_SENDER
+    except InvalidSignatureError:
+        return False
+
+
+def is_distribution_syscall(tx: Transaction) -> bool:
+    """
+    Return whether the transaction calls the distribution syscall.
+    """
+    return bytes(tx.data[:4]) == SELECTOR_SYSCALL_DISTRIBUTE
+
+
+def validate_system_transactions(
+    transactions: Tuple[Transaction, ...],
+) -> None:
+    """
+    Validate the placement of system transactions in a block (MIP-11).
+
+    The block ends with exactly one distribution system transaction, so
+    that it observes every priority fee and transfer credited to the
+    distribution account during the block. All other system transactions
+    precede the first user transaction and none of them calls the
+    distribution syscall.
+    """
+    is_system = [is_system_transaction(tx) for tx in transactions]
+
+    if (
+        len(transactions) == 0
+        or not is_system[-1]
+        or not is_distribution_syscall(transactions[-1])
+    ):
+        raise InvalidBlock("distribution system transaction not last")
+
+    leading = 0
+    while leading < len(is_system) - 1 and is_system[leading]:
+        leading += 1
+    if any(is_system[leading:-1]):
+        raise InvalidBlock("system transaction not first in block")
+    if any(is_distribution_syscall(tx) for tx in transactions[:leading]):
+        raise InvalidBlock("duplicate distribution system transaction")
+
+    for tx in transactions[:leading] + transactions[-1:]:
+        validate_system_transaction(tx)
+
+
+def validate_system_transaction(tx: Transaction) -> None:
+    """
+    Validate the fields of a system transaction.
+
+    A system transaction is legacy, declares no gas and calls the
+    account its syscall belongs to: the distribution account for the
+    distribution syscall, the staking precompile for every other one.
+    The distribution syscall carries no value and exactly one ABI
+    encoded address argument.
+    """
+    if not isinstance(tx, LegacyTransaction):
+        raise InvalidBlock("system transaction type not legacy")
+    if isinstance(tx.to, Bytes0):
+        raise InvalidBlock("system transaction missing to")
+    if tx.gas != Uint(0) or tx.gas_price != Uint(0):
+        raise InvalidBlock("system transaction gas non zero")
+    if is_distribution_syscall(tx):
+        if tx.to != DISTRIBUTION_ADDRESS:
+            raise InvalidBlock("system transaction invalid target")
+        if tx.value != U256(0):
+            raise InvalidBlock("system transaction value non zero")
+        if len(tx.data) != 36 or tx.data[4:16] != bytes(12):
+            raise InvalidBlock("system transaction invalid input")
+    elif tx.to != STAKING_ADDRESS:
+        raise InvalidBlock("system transaction invalid target")
 
 
 def process_general_purpose_requests(
@@ -918,8 +988,8 @@ def process_transaction(
 
     # Staking syscalls are block transactions signed by the system sender.
     # They pay no gas and mint their value; route them to the system path.
-    if recover_sender(block_env.chain_id, tx) == SYSTEM_SENDER:
-        process_staking_system_transaction(
+    if is_system_transaction(tx):
+        process_system_transaction(
             block_env, block_output, tx, index, tx_state
         )
         return
@@ -1012,9 +1082,9 @@ def process_transaction(
     add_sender_authority(block_env.state, block_env.number, sender)
 
     # MIP-11: priority fees are credited to the distribution account
-    # instead of the block beneficiary; an end-of-block syscall later
-    # distributes them to the leader's delegators.
-    create_ether(tx_state, FEE_DISTRIBUTION_ADDRESS, U256(transaction_fee))
+    # instead of the block beneficiary; the distribution system
+    # transaction later distributes them to the leader's delegators.
+    create_ether(tx_state, DISTRIBUTION_ADDRESS, U256(transaction_fee))
 
     for address in tx_output.accounts_to_delete:
         destroy_account(tx_state, address)
@@ -1041,7 +1111,7 @@ def process_transaction(
     incorporate_tx_into_block(tx_state)
 
 
-def process_staking_system_transaction(
+def process_system_transaction(
     block_env: vm.BlockEnvironment,
     block_output: vm.BlockOutput,
     tx: Transaction,
@@ -1049,73 +1119,82 @@ def process_staking_system_transaction(
     tx_state: TransactionState,
 ) -> None:
     """
-    Execute a staking syscall transaction from the system sender.
+    Execute a system transaction from the system sender.
 
     Unlike user transactions these pay no gas (they consume no block
     gas), always succeed, increment the sender nonce, and mint their
-    value rather than transferring it. The staking precompile dispatches
-    the syscall by selector (see ``_syscall_reward``).
+    value rather than transferring it. The distribution syscall targets
+    the distribution account (see ``distribution.syscall_distribute``); every
+    other syscall targets the staking precompile, which dispatches it by
+    selector.
 
-    System transactions declare no gas: a nonzero gas limit or gas price
-    is a block error, matching the client's system-transaction rules.
+    The transaction's fields are validated with the block (see
+    ``validate_system_transactions``); only its nonce depends on state.
     """
     sender = SYSTEM_SENDER
 
-    if not isinstance(tx, LegacyTransaction):
-        raise InvalidBlock("system transaction must be legacy")
-    if tx.gas != Uint(0) or tx.gas_price != Uint(0):
-        raise InvalidBlock("system transaction gas non zero")
+    assert isinstance(tx, LegacyTransaction)
+    assert not isinstance(tx.to, Bytes0)
+    target = tx.to
+    is_distribution = is_distribution_syscall(tx)
+
+    sender_nonce = U256(get_account(tx_state, sender).nonce)
+    if tx.nonce < sender_nonce:
+        raise NonceMismatchError("nonce too low")
+    if tx.nonce > sender_nonce:
+        raise NonceMismatchError("nonce too high")
 
     increment_nonce(tx_state, sender)
 
-    assert not isinstance(tx.to, Bytes0), "system transaction must have a to"
-    target = tx.to
+    if is_distribution:
+        block_leader = Address(bytes(tx.data[16:36]))
+        error: Optional[EthereumException] = None
+        logs = distribution.syscall_distribute(tx_state, block_leader)
+    else:
+        tx_env = vm.TransactionEnvironment(
+            origin=sender,
+            gas_price=block_env.base_fee_per_gas,
+            gas=SYSTEM_TRANSACTION_GAS,
+            tx_gas_limit=SYSTEM_TRANSACTION_GAS,
+            access_list_addresses=set(),
+            access_list_storage_keys=set(),
+            state=tx_state,
+            blob_versioned_hashes=(),
+            authorizations=(),
+            index_in_block=index,
+            tx_hash=get_transaction_hash(encode_transaction(tx)),
+        )
 
-    tx_env = vm.TransactionEnvironment(
-        origin=sender,
-        gas_price=block_env.base_fee_per_gas,
-        gas=SYSTEM_TRANSACTION_GAS,
-        tx_gas_limit=SYSTEM_TRANSACTION_GAS,
-        access_list_addresses=set(),
-        access_list_storage_keys=set(),
-        state=tx_state,
-        blob_versioned_hashes=(),
-        authorizations=(),
-        index_in_block=index,
-        tx_hash=get_transaction_hash(encode_transaction(tx)),
-    )
+        message = Message(
+            block_env=block_env,
+            tx_env=tx_env,
+            caller=sender,
+            target=target,
+            gas=SYSTEM_TRANSACTION_GAS,
+            value=tx.value,
+            data=tx.data,
+            code=get_code(tx_state, get_account(tx_state, target).code_hash),
+            depth=Uint(0),
+            current_target=target,
+            code_address=target,
+            should_transfer_value=False,
+            is_static=False,
+            accessed_addresses=set(),
+            accessed_storage_keys=set(),
+            disable_precompiles=False,
+            parent_evm=None,
+        )
 
-    message = Message(
-        block_env=block_env,
-        tx_env=tx_env,
-        caller=sender,
-        target=target,
-        gas=SYSTEM_TRANSACTION_GAS,
-        value=tx.value,
-        data=tx.data,
-        code=get_code(tx_state, get_account(tx_state, target).code_hash),
-        depth=Uint(0),
-        current_target=target,
-        code_address=target,
-        should_transfer_value=False,
-        is_static=False,
-        accessed_addresses=set(),
-        accessed_storage_keys=set(),
-        disable_precompiles=False,
-        parent_evm=None,
-        disable_create_opcodes=False,
-    )
-
-    tx_output = process_message_call(message)
+        tx_output = process_message_call(message)
+        error = tx_output.error
+        logs = tx_output.logs
 
     # System transactions consume no block gas.
-    receipt = make_receipt(
-        tx, tx_output.error, block_output.block_gas_used, tx_output.logs
-    )
+    receipt = make_receipt(tx, error, block_output.block_gas_used, logs)
     receipt_key = rlp.encode(Uint(index))
     block_output.receipt_keys += (receipt_key,)
     trie_set(block_output.receipts_trie, receipt_key, receipt)
-    block_output.block_logs += tx_output.logs
+    block_output.block_logs += logs
 
     incorporate_tx_into_block(tx_state)
 
