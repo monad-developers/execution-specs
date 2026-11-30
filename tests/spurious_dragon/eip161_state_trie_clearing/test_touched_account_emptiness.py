@@ -131,9 +131,12 @@ def test_extcodehash_after_precompile_touch(
 
     tx = Transaction(sender=pre.fund_eoa(), to=caller)
 
+    # Monad's distribution system transaction empties its account at the
+    # end of the block.
+    survives = funded and precompile != fork.distribution_account()
     post = {
         caller: Account(storage=storage),
-        precompile: (Account(balance=1) if funded else Account.NONEXISTENT),
+        precompile: (Account(balance=1) if survives else Account.NONEXISTENT),
     }
     state_test(pre=pre, post=post, tx=tx)
 
