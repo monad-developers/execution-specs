@@ -19,6 +19,7 @@ from ..forks.forks import (
     BPO4,
     BPO5,
     MONAD_EIGHT,
+    MONAD_NEXT,
     MONAD_NEXT_AMSTERDAM,
     MONAD_TEN,
     Amsterdam,
@@ -324,6 +325,28 @@ def test_succession_does_not_imply_eip_membership() -> None:
 
     assert not MONAD_NEXT_AMSTERDAM >= EIP2780
     assert not MONAD_NEXT_AMSTERDAM.is_eip_enabled(2780)
+
+
+def test_monad_next_forks_are_siblings() -> None:
+    """
+    MONAD_NEXT and MONAD_NEXT_AMSTERDAM both succeed MONAD_TEN and neither
+    orders before the other, so a range ending at one excludes the other.
+    """
+    assert MONAD_NEXT > MONAD_TEN
+    assert not MONAD_NEXT <= MONAD_NEXT_AMSTERDAM
+    assert not MONAD_NEXT_AMSTERDAM <= MONAD_NEXT
+
+    for until, sibling in (
+        (MONAD_NEXT_AMSTERDAM, MONAD_NEXT),
+        (MONAD_NEXT, MONAD_NEXT_AMSTERDAM),
+    ):
+        selected = get_selected_fork_set(
+            single_fork=set(),
+            forks_from={MONAD_EIGHT},
+            forks_until={until},
+        )
+        assert until in selected
+        assert sibling not in selected
 
 
 def test_transition_fork_comparison() -> None:
