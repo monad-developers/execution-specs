@@ -1999,6 +1999,12 @@ class Bogota(
     pass
 
 
+class MONAD_NEXT(MONAD_TEN, deployed=False):  # noqa: N801
+    """MONAD_NEXT fork, a placeholder identical to MONAD_TEN."""
+
+    pass
+
+
 class MONAD_NEXT_AMSTERDAM(  # noqa: N801
     eips.EIP7708,
     eips.EIP7843,
