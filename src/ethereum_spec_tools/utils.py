@@ -2,6 +2,7 @@
 Utilities for the EVM tools.
 """
 
+import functools
 import json
 import logging
 import re
@@ -24,6 +25,7 @@ from ethereum_spec_tools.forks import Hardfork
 W = TypeVar("W", Uint, U64, U256)
 
 EXCEPTION_MAPS = {
+<<<<<<< HEAD
     "MONAD_NEXT_AMSTERDAM": {
         "fork_blocks": [("monad_next_amsterdam", 0)],
     },
@@ -39,6 +41,8 @@ EXCEPTION_MAPS = {
     "BPO4": {
         "fork_blocks": [("osaka", 0)],
     },
+=======
+>>>>>>> upstream/forks/bogota
     "FrontierToHomesteadAt5": {
         "fork_blocks": [("frontier", 0), ("homestead", 5)],
     },
@@ -160,6 +164,7 @@ _SPEC_SHORT_NAME_OVERRIDES: Dict[str, str] = {
 }
 
 
+@functools.cache
 def resolve_fork(fork_name: str) -> Hardfork:
     """
     Resolve a testing ``Fork.transition_tool_name()`` to its matching

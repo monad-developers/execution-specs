@@ -25,9 +25,16 @@ inputs:
   evm_ref:
     description: "Override the t8n tool branch / tag / commit"
     default: ""
+<<<<<<< HEAD
   upload:
     description: "Upload the filled fixtures. Set to false to rehearse a fill and discard its output."
     default: "true"
+=======
+outputs:
+  evm-impl:
+    description: "The EVM implementation the fixtures were filled with"
+    value: ${{ steps.evm-builder.outputs.impl }}
+>>>>>>> upstream/forks/bogota
 runs:
   using: "composite"
   steps:
@@ -73,6 +80,7 @@ runs:
           EVM_ARGS="--evm-bin=${{ steps.evm-builder.outputs.evm-bin }}"
         fi
 
+<<<<<<< HEAD
         # Allow exit code 5 (NO_TESTS_COLLECTED) for fork ranges with no tests.
         EXIT_CODE=0
         just fill-release $EVM_ARGS ${{ steps.properties.outputs.fill-params }} $FORK_ARGS $OUTPUT_ARG --build-name ${{ inputs.release_name }} || EXIT_CODE=$?
@@ -81,9 +89,29 @@ runs:
         fi
     - uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
       if: inputs.upload == 'true'
+=======
+        # Every fork range in the matrix contains tests, so any non-zero
+        # exit (including 5, NO_TESTS_COLLECTED) fails the build.
+        just fill-release $EVM_ARGS ${{ steps.properties.outputs.fill-params }} $FORK_ARGS $OUTPUT_ARG --build-name ${{ inputs.release_name }}
+    - name: Generate Benchmark Genesis Files
+      if: inputs.split_label == '' && contains(inputs.release_name, 'benchmark')
+      uses: ./.github/actions/build-benchmark-genesis
+      with:
+        fixtures_path: fixtures_${{ inputs.release_name }}.tar.gz
+    - name: Upload Benchmark Genesis Artifact
+      if: inputs.split_label == '' && contains(inputs.release_name, 'benchmark')
+      uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+      with:
+        name: benchmark_genesis_${{ inputs.release_name }}
+        path: benchmark_genesis.tar.gz
+    - name: Upload fixture tarball (unsplit)
+      if: inputs.split_label == ''
+      uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+>>>>>>> upstream/forks/bogota
       with:
         name: fixtures_${{ inputs.release_name }}
         path: fixtures_${{ inputs.release_name }}.tar.gz
+        if-no-files-found: error
     - name: Upload fixture directory (split)
       if: inputs.upload == 'true' && inputs.split_label != ''
       uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
@@ -91,5 +119,5 @@ runs:
         name: fixtures__${{ inputs.split_label }}
         include-hidden-files: true
         path: fixtures_${{ inputs.release_name }}/
-        if-no-files-found: ignore
+        if-no-files-found: error
         retention-days: ${{ inputs.split_retention_days }}

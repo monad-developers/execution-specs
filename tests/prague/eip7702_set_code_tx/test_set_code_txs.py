@@ -39,6 +39,7 @@ from execution_testing import (
     Header,
     Initcode,
     Op,
+    ParameterSet,
     RecipientType,
     Requests,
     StateTestFiller,
@@ -53,7 +54,11 @@ from execution_testing import (
 )
 from execution_testing import Macros as Om
 from execution_testing.base_types import HexNumber
+<<<<<<< HEAD
 from execution_testing.forks import MONAD_EIGHT
+=======
+from execution_testing.test_types import ChainConfigDefaults
+>>>>>>> upstream/forks/bogota
 
 from ...amsterdam.eip7708_eth_transfer_logs.spec import transfer_log
 from ...cancun.eip4844_blobs.spec import Spec as Spec4844
@@ -2836,9 +2841,15 @@ class InvalidChainID(StrEnum):
     CORRECT_CHAIN_ID_MINUS_ONE = "correct_chain_id-1"
 
 
-@pytest.mark.parametrize(
-    "invalid_chain_id_case",
-    [
+def invalid_chain_id_cases() -> List[ParameterSet]:
+    """
+    Return the invalid chain id cases that apply to the current chain.
+
+    One less than the correct chain id is only invalid when the correct
+    chain id is greater than one: zero is the wildcard that authorizes the
+    tuple on any chain, so the case cannot be generated on mainnet.
+    """
+    cases = [
         pytest.param(
             InvalidChainID.MAX_AUTH_CHAIN_ID, id="auth_chain_id=2**256-1"
         ),
@@ -2846,12 +2857,18 @@ class InvalidChainID(StrEnum):
             InvalidChainID.CORRECT_CHAIN_ID_PLUS_ONE,
             id="auth_chain_id=correct_chain_id+1",
         ),
-        pytest.param(
-            InvalidChainID.CORRECT_CHAIN_ID_MINUS_ONE,
-            id="auth_chain_id=correct_chain_id-1",
-        ),
-    ],
-)
+    ]
+    if ChainConfigDefaults.chain_id > 1:
+        cases.append(
+            pytest.param(
+                InvalidChainID.CORRECT_CHAIN_ID_MINUS_ONE,
+                id="auth_chain_id=correct_chain_id-1",
+            )
+        )
+    return cases
+
+
+@pytest.mark.parametrize("invalid_chain_id_case", invalid_chain_id_cases())
 def test_valid_tx_invalid_chain_id(
     state_test: StateTestFiller,
     pre: Alloc,
@@ -2876,8 +2893,10 @@ def test_valid_tx_invalid_chain_id(
         auth_chain_id = chain_config.chain_id + 1
     elif invalid_chain_id_case == InvalidChainID.CORRECT_CHAIN_ID_MINUS_ONE:
         auth_chain_id = chain_config.chain_id - 1
-        if auth_chain_id == 0:
-            pytest.skip("Cannot use correct_chain_id-1 as invalid chain ID")
+        assert auth_chain_id != 0, (
+            "zero authorizes the tuple on any chain, so the test would pass "
+            "for the wrong reason"
+        )
     else:
         raise ValueError(f"Invalid chain ID case: {invalid_chain_id_case}")
 
@@ -3548,12 +3567,21 @@ def test_set_code_to_system_contract(
 
 
 @pytest.mark.with_all_tx_types(
+<<<<<<< HEAD
     selector=lambda tx_type: tx_type != 4 and tx_type != 3,
     marks=lambda tx_type: pytest.mark.execute(
         pytest.mark.skip("incompatible tx")
     )
     if tx_type in [0, 3]
     else None,
+=======
+    selector=lambda tx_type: tx_type not in (4, 6),
+    marks=lambda tx_type: (
+        pytest.mark.execute(pytest.mark.skip("incompatible tx"))
+        if tx_type in [0, 3]
+        else None
+    ),
+>>>>>>> upstream/forks/bogota
 )
 @pytest.mark.parametrize(
     "same_block",

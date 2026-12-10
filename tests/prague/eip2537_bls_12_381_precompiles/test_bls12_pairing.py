@@ -125,6 +125,28 @@ pytestmark = [
             None,
             id="partial_sign_cancellation",
         ),
+        pytest.param(  # e(P, Q)^9 · e(P, −Q)^9 == 1 (18 pairs)
+            (Spec.G1 + Spec.G2) * 9 + (Spec.G1 + (-Spec.G2)) * 9,
+            Spec.PAIRING_TRUE,
+            None,
+            id="many_pairs_cancellation",
+        ),
+        pytest.param(  # e(P, Q)^9 · e(P, −Q)^9 · e(inf, −Q) == 1
+            (Spec.G1 + Spec.G2) * 9
+            + (Spec.G1 + (-Spec.G2)) * 9
+            + (Spec.INF_G1 + (-Spec.G2)),
+            Spec.PAIRING_TRUE,
+            None,
+            id="many_pairs_cancellation_last_g1_inf",
+        ),
+        pytest.param(  # e(P, Q)^9 · e(inf, Q) · e(P, −Q)^9 == 1
+            (Spec.G1 + Spec.G2) * 9
+            + (Spec.INF_G1 + Spec.G2)
+            + (Spec.G1 + (-Spec.G2)) * 9,
+            Spec.PAIRING_TRUE,
+            None,
+            id="many_pairs_cancellation_middle_g1_inf",
+        ),
     ],
 )
 @pytest.mark.eels_base_coverage
@@ -285,6 +307,14 @@ def test_valid_multi_inf(
         pytest.param(
             Spec.INF_G1 + Spec.P2_NOT_IN_SUBGROUP,
             id="p2_not_in_subgroup",
+        ),
+        pytest.param(
+            Spec.G1 + Spec.G2 + Spec.P1_NOT_IN_SUBGROUP + Spec.G2,
+            id="p1_not_in_subgroup_pos_1",
+        ),
+        pytest.param(
+            Spec.G1 + Spec.G2 + Spec.G1 + Spec.P2_NOT_IN_SUBGROUP,
+            id="p2_not_in_subgroup_pos_1",
         ),
         # Points not in the subgroup or not on the curve randomly generated.
         pytest.param(
