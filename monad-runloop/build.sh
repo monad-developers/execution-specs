@@ -35,7 +35,8 @@ git config --global --add safe.directory "*"
 cargo build --locked
 mkdir -p /work/install/bin /work/install/lib
 cp target/debug/eest-runner /work/install/bin/eest-runner.real
-BUILD_DIR=$(ls -d target/debug/build/monad-cxx-*/out/build | head -1)
+BUILD_DIR=$(find target/debug/build -type d \
+    -path "*monad-cxx*/out/build" | head -1)
 cmake --build $BUILD_DIR --target monad-mpt -j8 >/dev/null
 cp $(find $BUILD_DIR -name monad-mpt -type f | head -1) \
     /work/install/bin/monad-mpt.real
