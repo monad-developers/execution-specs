@@ -5,5 +5,5 @@
 
 [submodule "monad-runloop/monad-bft"]
     path = monad-runloop/monad-bft
-    url = https://github.com/pdobacz/monad-bft.git
+    url = https://github.com/mf-pdobacz/monad-bft.git
     branch = eestnet/master
