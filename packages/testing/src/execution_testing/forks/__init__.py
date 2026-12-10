@@ -18,14 +18,11 @@ from .forks.forks import (
     BPO3,
     BPO4,
     BPO5,
-<<<<<<< HEAD
+    BPO_SCENARIOS,
     MONAD_EIGHT,
     MONAD_NEXT_AMSTERDAM,
     MONAD_NINE,
     MONAD_TEN,
-=======
-    BPO_SCENARIOS,
->>>>>>> upstream/forks/bogota
     Amsterdam,
     ArrowGlacier,
     Berlin,

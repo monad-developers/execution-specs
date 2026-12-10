@@ -25,7 +25,6 @@ from ethereum_spec_tools.forks import Hardfork
 W = TypeVar("W", Uint, U64, U256)
 
 EXCEPTION_MAPS = {
-<<<<<<< HEAD
     "MONAD_NEXT_AMSTERDAM": {
         "fork_blocks": [("monad_next_amsterdam", 0)],
     },
@@ -38,11 +37,6 @@ EXCEPTION_MAPS = {
     "MONAD_EIGHT": {
         "fork_blocks": [("monad_eight", 0)],
     },
-    "BPO4": {
-        "fork_blocks": [("osaka", 0)],
-    },
-=======
->>>>>>> upstream/forks/bogota
     "FrontierToHomesteadAt5": {
         "fork_blocks": [("frontier", 0), ("homestead", 5)],
     },

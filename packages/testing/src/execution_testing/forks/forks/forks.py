@@ -2,31 +2,21 @@
 
 from __future__ import annotations
 
-<<<<<<< HEAD
 from dataclasses import replace
-=======
 from itertools import chain
 from types import new_class
->>>>>>> upstream/forks/bogota
 from typing import (
     TYPE_CHECKING,
     Callable,
     Dict,
-<<<<<<< HEAD
+    FrozenSet,
     List,
     Mapping,
     Optional,
     Sized,
-    Type,
-=======
-    FrozenSet,
-    List,
-    Mapping,
-    Sized,
     Tuple,
     Type,
     cast,
->>>>>>> upstream/forks/bogota
 )
 
 if TYPE_CHECKING:
@@ -1990,7 +1980,6 @@ class Bogota(
     pass
 
 
-<<<<<<< HEAD
 class MONAD_NEXT_AMSTERDAM(  # noqa: N801
     eips.EIP7708,
     eips.EIP7843,
@@ -2023,7 +2012,8 @@ class MONAD_NEXT_AMSTERDAM(  # noqa: N801
         fixed at zero, without building block access lists (EIP-7928).
         """
         return True
-=======
+
+
 def scaled_blob_schedule(
     fork: Type[BaseFork], numerator: int, denominator: int
 ) -> Dict[str, int]:
@@ -2135,4 +2125,3 @@ globals().update(
         for scenario in chain.from_iterable(BPO_SCENARIOS.values())
     }
 )
->>>>>>> upstream/forks/bogota

@@ -181,14 +181,11 @@ def pytest_configure(config: pytest.Config) -> None:
     )
     config.addinivalue_line(
         "markers",
-<<<<<<< HEAD
         "monad_runloop: Markers to be added only when filling with "
         "--monad-runloop (e.g. skips for tests that need a test-controlled "
         "block gas limit the runloop overrides).",
-=======
         "with_all_operands: Run the test once with each `Operands` source "
         "(PUSH immediates and calldata) through the `operands` fixture.",
->>>>>>> upstream/forks/bogota
     )
     config.addinivalue_line(
         "markers",

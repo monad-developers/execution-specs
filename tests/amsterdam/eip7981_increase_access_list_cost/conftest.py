@@ -292,12 +292,8 @@ def tx_error(
 
 @pytest.fixture
 def tx_expected_receipt(
-<<<<<<< HEAD
     fork: Fork,
-    tx_error: TransactionException | None,
-=======
     tx_error: List[TransactionException] | TransactionException | None,
->>>>>>> upstream/forks/bogota
     tx_expected_gas_used: int,
     tx_gas_limit: int,
 ) -> TransactionReceipt | None:

@@ -286,23 +286,9 @@ class ClientBackend:
             block_fork=block_fork,
         )
         alloc = LazyAllocJson(raw={}, _state_root=result.state_root)
-<<<<<<< HEAD
         return TransitionToolOutput(
-            alloc=alloc,
-            senders_authorities={},
-            result=result,
-            engine_payload=EnginePayloadMetadata(
-                payload_response=get_payload_response,
-                new_payload_version=np_version,
-                forkchoice_updated_version=fcu_version,
-                parent_beacon_block_root=(
-                    payload_attributes.parent_beacon_block_root
-                ),
-            ),
+            alloc=alloc, senders_authorities={}, result=result
         )
-=======
-        return TransitionToolOutput(alloc=alloc, result=result)
->>>>>>> upstream/forks/bogota
 
     def get_post_state_alloc(
         self, expected: Alloc, *, block_number: BlockNumberType = "latest"

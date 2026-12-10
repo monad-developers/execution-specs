@@ -10,14 +10,11 @@ from .forks import (
     BPO2,
     BPO3,
     BPO4,
-<<<<<<< HEAD
+    BPO_SCENARIOS,
     MONAD_EIGHT,
     MONAD_NEXT_AMSTERDAM,
     MONAD_NINE,
     MONAD_TEN,
-=======
-    BPO_SCENARIOS,
->>>>>>> upstream/forks/bogota
     Amsterdam,
     Berlin,
     Bogota,

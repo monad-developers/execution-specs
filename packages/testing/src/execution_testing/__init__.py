@@ -320,10 +320,7 @@ __all__ = (
     "generate_system_contract_deploy_test",
     "generate_system_contract_error_test",
     "keccak256",
-<<<<<<< HEAD
     "oog_test",
-=======
     "p256_sign",
->>>>>>> upstream/forks/bogota
     "relay_contract_code",
 )

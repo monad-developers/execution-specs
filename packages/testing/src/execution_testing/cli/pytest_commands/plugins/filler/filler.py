@@ -719,7 +719,6 @@ def pytest_configure(config: pytest.Config) -> None:
     if option_was_explicitly_set(config, "--block-gas-limit"):
         EnvironmentDefaults.gas_limit = config.getoption("block_gas_limit")
 
-<<<<<<< HEAD
     # Stamp monad blocks with runloop-conformant header fields if requested.
     if config.getoption("monad_runloop"):
         MonadRunloopDefaults.enabled = True
@@ -730,7 +729,6 @@ def pytest_configure(config: pytest.Config) -> None:
         # --block-gas-limit still wins.
         if not option_was_explicitly_set(config, "--block-gas-limit"):
             EnvironmentDefaults.gas_limit = MonadRunloopDefaults.gas_limit
-=======
     # Default chain id can be overwritten by user flag or env var
     ChainConfigDefaults.chain_id = DEFAULT_CHAIN_ID
     chain_id = config.getoption("chain_id")
@@ -741,7 +739,6 @@ def pytest_configure(config: pytest.Config) -> None:
 
     if chain_id is not None:
         ChainConfigDefaults.chain_id = int(chain_id)
->>>>>>> upstream/forks/bogota
 
     # Initialize fixture output configuration
     config.fixture_output = FixtureOutput.from_config(  # type: ignore[attr-defined]

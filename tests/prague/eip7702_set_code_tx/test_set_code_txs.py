@@ -54,11 +54,8 @@ from execution_testing import (
 )
 from execution_testing import Macros as Om
 from execution_testing.base_types import HexNumber
-<<<<<<< HEAD
 from execution_testing.forks import MONAD_EIGHT
-=======
 from execution_testing.test_types import ChainConfigDefaults
->>>>>>> upstream/forks/bogota
 
 from ...amsterdam.eip7708_eth_transfer_logs.spec import transfer_log
 from ...cancun.eip4844_blobs.spec import Spec as Spec4844
@@ -3567,21 +3564,12 @@ def test_set_code_to_system_contract(
 
 
 @pytest.mark.with_all_tx_types(
-<<<<<<< HEAD
-    selector=lambda tx_type: tx_type != 4 and tx_type != 3,
+    selector=lambda tx_type: tx_type not in (3, 4, 6),
     marks=lambda tx_type: pytest.mark.execute(
         pytest.mark.skip("incompatible tx")
     )
     if tx_type in [0, 3]
     else None,
-=======
-    selector=lambda tx_type: tx_type not in (4, 6),
-    marks=lambda tx_type: (
-        pytest.mark.execute(pytest.mark.skip("incompatible tx"))
-        if tx_type in [0, 3]
-        else None
-    ),
->>>>>>> upstream/forks/bogota
 )
 @pytest.mark.parametrize(
     "same_block",

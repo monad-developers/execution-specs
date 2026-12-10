@@ -24,12 +24,9 @@ from typing import (
 
 import ethereum.state as spec_state
 import ethereum.state_mpt as spec_state_mpt
-<<<<<<< HEAD
 import ethereum.state_paged as spec_state_paged
-=======
 import py_lean_pq
 from cryptography.hazmat.primitives.asymmetric import ec
->>>>>>> upstream/forks/bogota
 from ethereum.crypto.hash import Hash32
 from ethereum.crypto.hash import keccak256 as spec_keccak256
 from ethereum_types.bytes import Bytes as SpecBytes

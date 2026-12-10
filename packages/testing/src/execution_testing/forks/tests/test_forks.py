@@ -17,12 +17,8 @@ from execution_testing.base_types import (
 )
 from execution_testing.vm import Opcodes
 
-<<<<<<< HEAD
-from ..base_fork import BaseFork, BaseForkMeta, SystemCallPhase
-from ..forks.eips import EIP2780, EIP7708, EIP8024
-=======
 from ..base_fork import BaseFork, BaseForkMeta, GasDimension, SystemCallPhase
->>>>>>> upstream/forks/bogota
+from ..forks.eips import EIP2780, EIP7708, EIP8024
 from ..forks.eips.paris.eip_3675 import EIP3675
 from ..forks.forks import (
     BPO1,
@@ -30,13 +26,10 @@ from ..forks.forks import (
     BPO3,
     BPO4,
     BPO5,
-<<<<<<< HEAD
+    BPO_SCENARIOS,
     MONAD_EIGHT,
     MONAD_NEXT_AMSTERDAM,
     MONAD_TEN,
-=======
-    BPO_SCENARIOS,
->>>>>>> upstream/forks/bogota
     Amsterdam,
     Berlin,
     Bogota,

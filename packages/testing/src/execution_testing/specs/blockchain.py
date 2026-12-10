@@ -87,12 +87,13 @@ from execution_testing.fixtures.common import (
     FixtureTransactionReceipt,
 )
 from execution_testing.fixtures.post_verifications import PostVerifications
-<<<<<<< HEAD
-from execution_testing.forks import MONAD_EIGHT, Fork, Requests
-=======
-from execution_testing.forks import Fork, Requests, TransitionFork
+from execution_testing.forks import (
+    MONAD_EIGHT,
+    Fork,
+    Requests,
+    TransitionFork,
+)
 from execution_testing.logging import get_logger
->>>>>>> upstream/forks/bogota
 from execution_testing.test_types import (
     Account,
     Alloc,
@@ -1335,7 +1336,6 @@ class BlockchainTest(BaseTest):
                 int(env.slot_number) if env.slot_number is not None else 0
             )
 
-<<<<<<< HEAD
         # Prepare block_access_list_hash for header initialization
         bal_hash_field: Dict[str, Any] = {}
         if fork.header_bal_hash_required() and (
@@ -1346,20 +1346,15 @@ class BlockchainTest(BaseTest):
             # zero.
             bal_hash_field["block_access_list_hash"] = Hash(0)
 
-=======
         # ``env`` is the block the test asked for and the result is the
         # block the backend built, so the result wins wherever it reports
         # a field: a client chooses some of them itself (``gas_limit``).
->>>>>>> upstream/forks/bogota
         header = FixtureHeader(
             **(
                 env.model_dump(
                     exclude_none=True,
                     exclude={"blob_gas_used", "slot_number"},
                 )
-<<<<<<< HEAD
-                | bal_hash_field
-=======
                 | {
                     "blob_gas_used": blob_gas_used,
                     "extra_data": (
@@ -1377,7 +1372,7 @@ class BlockchainTest(BaseTest):
                         "block_hash",
                     },
                 )
->>>>>>> upstream/forks/bogota
+                | bal_hash_field
             ),
             transactions_trie=Transaction.list_root(txs),
             fork=fork,
