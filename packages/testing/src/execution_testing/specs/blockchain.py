@@ -1940,6 +1940,7 @@ class BlockchainTest(BaseTest):
         *,
         head: BuiltBlock,
         alloc: Alloc | LazyAlloc,
+        senders_authorities: Dict[int, List[Address]],
     ) -> FixtureEngineNewPayload | None:
         """
         Build the empty block appended above one authored leaf.
@@ -1947,7 +1948,8 @@ class BlockchainTest(BaseTest):
         ``head`` is the leaf's built block, valid or not, and ``alloc``
         is the state available at that leaf: a valid head's post-state
         or, when the head is expected to be rejected and was rolled back,
-        the state of its own parent.
+        the state of its own parent. ``senders_authorities`` belongs to
+        the same state as ``alloc``.
 
         Above a rejected head the block is a sync target only, not a
         valid continuation: its ``state_root`` follows from a state
@@ -1990,6 +1992,7 @@ class BlockchainTest(BaseTest):
                 block=Block(fee_recipient=fee_recipient),
                 previous_env=env,
                 previous_alloc=alloc,
+                previous_senders_authorities=senders_authorities,
             )
         except Exception as e:
             raise Exception(
@@ -2014,7 +2017,7 @@ class BlockchainTest(BaseTest):
         """Create a hive fixture from the blocktest definition."""
         fixture_payloads: List[FixtureEngineNewPayload] = []
         sync_payload_candidates: List[
-            Tuple[BuiltBlock, Alloc | LazyAlloc]
+            Tuple[BuiltBlock, Alloc | LazyAlloc, Dict[int, List[Address]]]
         ] = []
         sync_payload_leaf_hashes: set[Hash] = set()
         # A format carries sync payloads by declaring the field, so a
@@ -2079,7 +2082,9 @@ class BlockchainTest(BaseTest):
                 # state - exactly the context build_sync_payload needs.
                 leaf_hash = built_block.header.block_hash
                 if leaf_hash not in sync_payload_leaf_hashes:
-                    sync_payload_candidates.append((built_block, alloc))
+                    sync_payload_candidates.append(
+                        (built_block, alloc, senders_authorities)
+                    )
                     sync_payload_leaf_hashes.add(leaf_hash)
 
             if block.expected_post_state:
@@ -2176,9 +2181,16 @@ class BlockchainTest(BaseTest):
             )
         if carries_sync_payloads:
             sync_payloads: List[FixtureEngineNewPayload] = []
-            for head, leaf_alloc in sync_payload_candidates:
+            for (
+                head,
+                leaf_alloc,
+                leaf_senders_authorities,
+            ) in sync_payload_candidates:
                 sync_payload = self.build_sync_payload(
-                    t8n, head=head, alloc=leaf_alloc
+                    t8n,
+                    head=head,
+                    alloc=leaf_alloc,
+                    senders_authorities=leaf_senders_authorities,
                 )
                 if sync_payload is not None:
                     sync_payloads.append(sync_payload)

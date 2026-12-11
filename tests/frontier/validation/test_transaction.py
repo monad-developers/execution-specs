@@ -8,6 +8,7 @@ from execution_testing import (
     BalBalanceChange,
     BalNonceChange,
     BlockAccessListExpectation,
+    Fork,
     Op,
     StateTestFiller,
     Storage,
@@ -20,6 +21,7 @@ from execution_testing.exceptions.exceptions import (
     TransactionException,
     TransactionExceptionInstanceOrList,
 )
+from execution_testing.forks import MONAD_EIGHT
 from execution_testing.forks.base_fork import BaseFork
 from execution_testing.specs.blockchain import (
     Block,
@@ -519,7 +521,7 @@ def test_tx_invalid_first_in_block(
 def test_tx_gas_allowance_after_larger_tx(
     blockchain_test: BlockchainTestFiller,
     pre: Alloc,
-    fork: BaseFork,
+    fork: Fork,
     gas_over_remaining: int,
 ) -> None:
     """
@@ -564,9 +566,13 @@ def test_tx_gas_allowance_after_larger_tx(
     )
 
     if error is None:
-        transfer_gas_used = fork.transaction_intrinsic_cost_calculator()(
-            sends_value=True
-        )
+        if fork >= MONAD_EIGHT:
+            # Monad charges a transaction its whole gas limit.
+            transfer_gas_used = transfer_gas
+        else:
+            transfer_gas_used = fork.transaction_intrinsic_cost_calculator()(
+                sends_value=True
+            )
         header_verify = Header(gas_used=burner_gas + transfer_gas_used)
         post = {recipient: Account(balance=recipient_balance + 1)}
     else:

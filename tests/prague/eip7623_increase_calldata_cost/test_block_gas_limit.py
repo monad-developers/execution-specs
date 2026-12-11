@@ -238,6 +238,9 @@ def test_tx_gas_limit_after_floor_priced_txs(
 
 @with_probe_gas_delta
 @pytest.mark.valid_from("Prague")
+# Monad charges a transaction its whole gas limit, so no refund moves the
+# gas used across the floor.
+@pytest.mark.not_valid_for("MONAD_EIGHT", subsequent_forks=True)
 def test_tx_gas_limit_after_refunded_floor_bound_tx(
     blockchain_test: BlockchainTestFiller,
     pre: Alloc,

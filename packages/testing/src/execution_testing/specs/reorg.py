@@ -28,7 +28,7 @@ from typing import (
 
 from pydantic import Field
 
-from execution_testing.base_types import Number
+from execution_testing.base_types import Address, Number
 from execution_testing.client_clis import FillerBackend, LazyAlloc
 from execution_testing.exceptions import (
     BlockException,
@@ -291,6 +291,9 @@ class ReorgTest(BlockchainTest):
             GENESIS_LABEL: environment_from_parent_header(genesis)
         }
         child_alloc: Dict[str, Alloc | LazyAlloc] = {GENESIS_LABEL: pre}
+        child_senders_authorities: Dict[str, Dict[int, List[Address]]] = {
+            GENESIS_LABEL: {}
+        }
         # Landings of the transactions in each label's post-state: siblings
         # can include the same transaction at different prices, so each
         # block resolves fees against its own ancestry only.
@@ -307,6 +310,7 @@ class ReorgTest(BlockchainTest):
                 block=block,
                 previous_env=child_env[parent],
                 previous_alloc=child_alloc[parent],
+                previous_senders_authorities=child_senders_authorities[parent],
             )
             if self.verifications:
                 self.run_block_verifications(
@@ -337,6 +341,7 @@ class ReorgTest(BlockchainTest):
             # post-state of its execution and on its (modified) header.
             child_env[block.label] = apply_new_parent(built.env, built.header)
             child_alloc[block.label] = built.alloc
+            child_senders_authorities[block.label] = built.senders_authorities
             child_landings[block.label] = RecordedPostStateContext(
                 landings=dict(child_landings[parent].landings)
             )

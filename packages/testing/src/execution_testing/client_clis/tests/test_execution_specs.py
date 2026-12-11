@@ -241,6 +241,7 @@ def test_evm_t8n_restores_the_active_tracer(
         default_t8n.evaluate(
             transition_tool_data=TransitionTool.TransitionToolData(
                 alloc=alloc,
+                senders_authorities={},
                 txs=txs,
                 env=env,
                 fork=Berlin,

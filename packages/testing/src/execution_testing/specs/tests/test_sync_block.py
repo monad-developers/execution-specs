@@ -408,7 +408,10 @@ def test_sync_block_needs_a_test_id() -> None:
     head = BuiltBlock.model_construct(**reached)
     with pytest.raises(AssertionError, match="salted"):
         test.build_sync_payload(
-            cast(FillerBackend, None), head=head, alloc=Alloc()
+            cast(FillerBackend, None),
+            head=head,
+            alloc=Alloc(),
+            senders_authorities={},
         )
 
 

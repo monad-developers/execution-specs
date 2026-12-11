@@ -1308,11 +1308,16 @@ def assert_bpo_scenarios_fit(
 
 
 def test_every_fork_from_amsterdam_has_bpo_scenarios() -> None:
-    """Give each fork from Amsterdam on, and only those, BPO scenarios."""
+    """
+    Give each fork from Amsterdam on that supports blobs, and only those,
+    BPO scenarios.
+    """
     assert set(BPO_SCENARIOS) == {
         fork
         for fork in ALL_FORKS
-        if fork >= Amsterdam and fork not in BPO_SCENARIO_FORKS
+        if fork >= Amsterdam
+        and fork not in BPO_SCENARIO_FORKS
+        and fork.supports_blobs()
     }
     assert {Amsterdam, Bogota} <= set(BPO_SCENARIOS)
 

@@ -2108,7 +2108,8 @@ def add_bpo_scenarios(
     return increase, decrease
 
 
-# Every fork from Amsterdam on gets its BPO increase and decrease.
+# Every fork from Amsterdam on that supports blobs gets its BPO increase and
+# decrease.
 BPO_SCENARIOS: Dict[Type[BaseFork], Tuple[Type[BaseFork], Type[BaseFork]]] = {
     fork: add_bpo_scenarios(fork)
     for fork in list(globals().values())
@@ -2118,6 +2119,7 @@ BPO_SCENARIOS: Dict[Type[BaseFork], Tuple[Type[BaseFork], Type[BaseFork]]] = {
     and not fork.is_eip()
     and not fork.ignore()
     and fork >= Amsterdam
+    and fork.supports_blobs()
 }
 globals().update(
     {

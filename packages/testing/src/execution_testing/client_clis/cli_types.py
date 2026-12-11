@@ -36,7 +36,6 @@ from execution_testing.base_types import (
     Hash,
     HexNumber,
 )
-from execution_testing.base_types.base_types import Address
 from execution_testing.base_types.composite_types import (
     ForkBlobSchedule,
 )

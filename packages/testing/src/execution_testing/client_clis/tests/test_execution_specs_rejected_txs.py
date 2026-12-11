@@ -15,6 +15,7 @@ from ethereum_rlp import rlp
 from execution_testing.base_types import Address, Hash, to_json
 from execution_testing.client_clis import TransitionTool
 from execution_testing.forks import (
+    MONAD_EIGHT,
     Fork,
     get_deployed_forks,
     get_development_forks,
@@ -201,6 +202,7 @@ def _run(t8n: TransitionTool, fork: Fork, txs: List[Transaction]) -> Any:
     return t8n.evaluate(
         transition_tool_data=TransitionTool.TransitionToolData(
             alloc=alloc,
+            senders_authorities={},
             txs=txs,
             env=env,
             fork=fork,
@@ -257,6 +259,12 @@ def test_rejected_tx_leaves_no_trace_in_roots(
     The body, roots, receipts and block access list of a run with a rejected
     transaction equal those of a run with only the accepted transactions.
     """
+    if rejection == "insufficient-balance" and fork >= MONAD_EIGHT:
+        pytest.skip(
+            "Monad admits a transaction whose value exceeds the sender's "
+            "balance: only the gas fee is checked at admission"
+        )
+
     # `count` transactions in total, of which the one at `position` is
     # rejected. The accepted ones keep the nonces they have in a run that
     # never saw the rejected one.

@@ -82,7 +82,9 @@ class _Backend:
             **self.reported,
         )
         return TransitionToolOutput(
-            alloc=LazyAllocJson(raw={}, _state_root=Hash(0)), result=result
+            alloc=LazyAllocJson(raw={}, _state_root=Hash(0)),
+            senders_authorities={},
+            result=result,
         )
 
 
@@ -121,6 +123,7 @@ def _build(block: Block, backend: _Backend) -> BuiltBlock:
             block_hashes={1: Hash(1)},
         ),
         previous_alloc=Alloc(),
+        previous_senders_authorities={},
     )
 
 
