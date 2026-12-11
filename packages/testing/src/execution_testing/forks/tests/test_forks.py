@@ -79,7 +79,7 @@ from ..requests import FeeSystemContractRequest
 from ..transition_base_fork import TransitionBaseClass, transition_fork
 
 FIRST_DEPLOYED = Frontier
-LAST_DEPLOYED = Osaka
+LAST_DEPLOYED = MONAD_TEN
 LAST_DEVELOPMENT = Bogota
 DEVELOPMENT_FORKS = [Amsterdam, Bogota]
 

@@ -28,6 +28,7 @@ from execution_testing.fixtures.reorg import (
     NewPayloadStep,
 )
 from execution_testing.forks import (
+    MONAD_EIGHT,
     Fork,
     get_deployed_forks,
     get_development_forks,
@@ -39,10 +40,13 @@ from execution_testing.test_types import Alloc, BlockAccessList, Environment
 ENGINE_PAYLOAD_ATTRIBUTE_PREFIX = "engine_payload_attribute_"
 
 ALL_FORKS: List[Fork] = get_deployed_forks() + get_development_forks()
+# Monad payloads carry a parent beacon block root and requests without
+# blob hashes, which no `engine_newPayload` version accepts.
 ENGINE_FORKS: List[Fork] = [
     fork
     for fork in ALL_FORKS
     if fork.engine_forkchoice_updated_version() is not None
+    and not fork >= MONAD_EIGHT
 ]
 
 

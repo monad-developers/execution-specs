@@ -31,7 +31,9 @@ def test_case(state_test):
     pass
 """,
             [],
-            {"passed": 5, "failed": 0, "skipped": 0, "errors": 0},
+            # Paris, Shanghai, Cancun, Prague, Osaka and the three deployed
+            # Monad forks.
+            {"passed": 8, "failed": 0, "skipped": 0, "errors": 0},
             id="two_valid_from",
         ),
         pytest.param(

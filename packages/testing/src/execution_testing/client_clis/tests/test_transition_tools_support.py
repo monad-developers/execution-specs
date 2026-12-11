@@ -88,8 +88,9 @@ def test_t8n_support(fork: Fork, installed_t8n: TransitionTool) -> None:
     storage_1 = Storage()
     storage_2 = Storage()
 
-    code_account_1 = Address(0x1001)
-    code_account_2 = Address(0x1002)
+    # Clear of the Monad precompiles at 0x1000 and 0x1001.
+    code_account_1 = Address(0x100001)
+    code_account_2 = Address(0x100002)
     pre = Alloc(
         {
             TestAddress: Account(balance=10_000_000),

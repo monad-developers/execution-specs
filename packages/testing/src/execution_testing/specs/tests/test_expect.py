@@ -19,7 +19,7 @@ from execution_testing.fixtures import (
     FixtureFormat,
     StateFixture,
 )
-from execution_testing.forks import Fork, get_deployed_forks
+from execution_testing.forks import MONAD_EIGHT, Fork, get_deployed_forks
 from execution_testing.specs import Block
 from execution_testing.test_types import (
     Account,
@@ -70,7 +70,9 @@ def post(request: Any) -> Alloc:  # noqa: D103
 
 @pytest.fixture
 def fork() -> Fork:  # noqa: D103
-    return get_deployed_forks()[-1]
+    # These tests send value from an account below the Monad reserve
+    # balance.
+    return [f for f in get_deployed_forks() if not f >= MONAD_EIGHT][-1]
 
 
 @pytest.fixture

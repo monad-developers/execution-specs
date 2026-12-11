@@ -65,6 +65,7 @@ from execution_testing.exceptions import (
     ExceptionInstanceOrList,
 )
 from execution_testing.forks import (
+    MONAD_EIGHT,
     Amsterdam,
     Cancun,
     Fork,
@@ -1127,9 +1128,12 @@ class EngineFixtureCommon(BaseFixture):
         """
         Return whether the fixture can be generated for the given fork.
 
-        The Engine API is available only on Paris and afterwards.
+        The Engine API is available only on Paris and afterwards. Monad
+        payloads carry a parent beacon block root and requests without
+        blob hashes, which no `engine_newPayload` version accepts.
         """
-        return fork.fork_at(block_number=0, timestamp=0) >= Paris
+        genesis_fork = fork.fork_at(block_number=0, timestamp=0)
+        return genesis_fork >= Paris and not genesis_fork >= MONAD_EIGHT
 
 
 @post_state_validator()

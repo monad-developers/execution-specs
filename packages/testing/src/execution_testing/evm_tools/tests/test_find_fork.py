@@ -56,13 +56,24 @@ def test_t8n_applies_bpo_blob_target(fork_name: str, tmp_path: Path) -> None:
             "--input.alloc=stdin",
             "--input.env=stdin",
             "--input.txs=stdin",
+            "--input.senders_authorities=stdin",
             "--output.result=stdout",
             "--output.alloc=stdout",
+            "--output.senders_authorities=stdout",
             f"--output.basedir={tmp_path}",
             f"--state.fork={fork_name}",
         ],
         out_file=out,
-        in_file=StringIO(json.dumps({"alloc": {}, "env": env, "txs": []})),
+        in_file=StringIO(
+            json.dumps(
+                {
+                    "alloc": {},
+                    "env": env,
+                    "txs": [],
+                    "senders_authorities": {},
+                }
+            )
+        ),
     )
     assert exit_code == 0
     result = json.loads(out.getvalue())["result"]

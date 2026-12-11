@@ -26,9 +26,9 @@ def ruleset_format(fork: Fork | TransitionFork) -> Dict[str, int]:
         default_values["HIVE_TERMINAL_TOTAL_DIFFICULTY"] = 0
     entries = default_values | fork.ruleset()
     if fork >= Amsterdam:
-        entries.pop("HIVE_AMSTERDAM_BLOB_BASE_FEE_UPDATE_FRACTION")
-        entries.pop("HIVE_AMSTERDAM_BLOB_MAX")
-        entries.pop("HIVE_AMSTERDAM_BLOB_TARGET")
+        entries.pop("HIVE_AMSTERDAM_BLOB_BASE_FEE_UPDATE_FRACTION", None)
+        entries.pop("HIVE_AMSTERDAM_BLOB_MAX", None)
+        entries.pop("HIVE_AMSTERDAM_BLOB_TARGET", None)
     return entries
 
 

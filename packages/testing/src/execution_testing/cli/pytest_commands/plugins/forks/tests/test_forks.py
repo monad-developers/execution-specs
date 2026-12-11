@@ -59,9 +59,7 @@ def test_no_options_no_validity_marker(pytester: pytest.Pytester) -> None:
     all_forks = get_deployed_forks()
     t8n = ExecutionSpecsTransitionTool()
     forks_under_test = [
-        f
-        for f in forks_from_until(all_forks[0], all_forks[-1])
-        if not f.ignore() and t8n.is_fork_supported(f)
+        f for f in all_forks if not f.ignore() and t8n.is_fork_supported(f)
     ]
     expected_passed = len(forks_under_test) * len(STATE_TEST_FILL_FORMATS)
     stdout = "\n".join(result.stdout.lines)
@@ -119,7 +117,7 @@ def test_from_london_option_no_validity_marker(
     )
     result = pytester.runpytest("-c", "pytest-fill.ini", "-v", "--from", fork)
     all_forks = get_deployed_forks()
-    forks_under_test = forks_from_until(fork_map[fork], all_forks[-1])
+    forks_under_test = [f for f in all_forks if f >= fork_map[fork]]
     expected_passed = len(forks_under_test) * len(STATE_TEST_FILL_FORMATS)
     stdout = "\n".join(result.stdout.lines)
     for test_fork in forks_under_test:

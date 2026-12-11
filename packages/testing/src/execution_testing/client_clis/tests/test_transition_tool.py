@@ -379,6 +379,7 @@ def test_model_validate_files_uses_lazy_alloc_file(tmp_path: Path) -> None:
     alloc_path = tmp_path / "alloc.json"
     alloc_path.write_text(TEST_ALLOC.model_dump_json())
     _write_minimal_result(tmp_path / "result.json", TEST_ALLOC_STATE_ROOT)
+    (tmp_path / "senders_authorities.json").write_text("{}")
 
     output = TransitionToolOutput.model_validate_files(tmp_path)
 
