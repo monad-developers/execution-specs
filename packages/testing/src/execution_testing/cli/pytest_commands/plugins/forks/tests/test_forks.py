@@ -59,17 +59,16 @@ def test_no_options_no_validity_marker(pytester: pytest.Pytester) -> None:
     all_forks = get_deployed_forks()
     t8n = ExecutionSpecsTransitionTool()
     forks_under_test = [
-        f
-        for f in forks_from_until(all_forks[0], all_forks[-1])
-        if not f.ignore() and t8n.is_fork_supported(f)
+        f for f in all_forks if not f.ignore() and t8n.is_fork_supported(f)
     ]
     expected_passed = len(forks_under_test) * len(STATE_TEST_FILL_FORMATS)
     stdout = "\n".join(result.stdout.lines)
     for test_fork in forks_under_test:
         for fixture_format in STATE_TEST_FILL_FORMATS:
             if isinstance(fixture_format, LabeledFixtureFormat):
+                # Keep the label: its `supports_fork` may veto forks the
+                # wrapped format supports, and the filler honors the label.
                 fixture_format_label = fixture_format.label
-                fixture_format = fixture_format.format
             else:
                 fixture_format_label = fixture_format.format_name.lower()
             if (
@@ -118,14 +117,15 @@ def test_from_london_option_no_validity_marker(
     )
     result = pytester.runpytest("-c", "pytest-fill.ini", "-v", "--from", fork)
     all_forks = get_deployed_forks()
-    forks_under_test = forks_from_until(fork_map[fork], all_forks[-1])
+    forks_under_test = [f for f in all_forks if f >= fork_map[fork]]
     expected_passed = len(forks_under_test) * len(STATE_TEST_FILL_FORMATS)
     stdout = "\n".join(result.stdout.lines)
     for test_fork in forks_under_test:
         for fixture_format in STATE_TEST_FILL_FORMATS:
             if isinstance(fixture_format, LabeledFixtureFormat):
+                # Keep the label: its `supports_fork` may veto forks the
+                # wrapped format supports, and the filler honors the label.
                 fixture_format_label = fixture_format.label
-                fixture_format = fixture_format.format
             else:
                 fixture_format_label = fixture_format.format_name.lower()
             if (
@@ -190,8 +190,9 @@ def test_from_london_until_shanghai_option_no_validity_marker(
     for test_fork in forks_under_test:
         for fixture_format in STATE_TEST_FILL_FORMATS:
             if isinstance(fixture_format, LabeledFixtureFormat):
+                # Keep the label: its `supports_fork` may veto forks the
+                # wrapped format supports, and the filler honors the label.
                 fixture_format_label = fixture_format.label
-                fixture_format = fixture_format.format
             else:
                 fixture_format_label = fixture_format.format_name.lower()
             if (
@@ -247,11 +248,15 @@ def test_from_paris_until_paris_option_no_validity_marker(
     for test_fork in forks_under_test:
         for fixture_format in STATE_TEST_FILL_FORMATS:
             if isinstance(fixture_format, LabeledFixtureFormat):
+                # Keep the label: its `supports_fork` may veto forks the
+                # wrapped format supports, and the filler honors the label.
                 fixture_format_label = fixture_format.label
-                fixture_format = fixture_format.format
             else:
                 fixture_format_label = fixture_format.format_name.lower()
-            if "blockchain_test_engine_x" in fixture_format_label:
+            if (
+                not fixture_format.supports_fork(test_fork)
+                or "blockchain_test_engine_x" in fixture_format_label
+            ):
                 expected_passed -= 1
                 assert (
                     f":test_all_forks[fork_{test_fork}-{fixture_format_label}]"

@@ -14,7 +14,7 @@ on:
       - ".vscode/**"
       - "whitelist.txt"
       - "docs/**"
-      - "mkdocs.yml"
+      - "zensical.toml"
   workflow_dispatch:
   pull_request:
     paths-ignore:
@@ -24,7 +24,7 @@ on:
       - ".vscode/**"
       - "whitelist.txt"
       - "docs/**"
-      - "mkdocs.yml"
+      - "zensical.toml"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref || github.run_id }}
@@ -65,6 +65,7 @@ jobs:
           # CI-only: validate vars.* references
           config-variables:
             - DEFAULT_PYTHON_VERSION
+            - HIVE_TESTS_APP_CLIENT_ID
             - UV_VERSION
           EOF
           uvx --from actionlint-py actionlint

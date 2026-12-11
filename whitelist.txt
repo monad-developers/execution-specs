@@ -856,7 +856,6 @@ oneliner
 oob
 opc
 opcode's
-opcount
 OpenSSL
 oprypin
 optparser
@@ -995,8 +994,8 @@ pytestmark
 q1
 qGpsxSA
 qs
-qube
 quantized
+qube
 questionary
 quickstart
 qx

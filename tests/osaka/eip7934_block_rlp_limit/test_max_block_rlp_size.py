@@ -698,7 +698,9 @@ def test_block_at_rlp_size_limit_boundary(
 
 
 @EIPChecklist.BlockLevelConstraint.Test.Content.TransactionTypes()
-@pytest.mark.with_all_typed_transactions(selector=lambda x: x != 3)
+@pytest.mark.with_all_typed_transactions(
+    selector=lambda tx_type: tx_type not in (3, 6)
+)
 @pytest.mark.verify_sync
 @pytest.mark.valid_from("Osaka")
 @pytest.mark.eels_base_coverage

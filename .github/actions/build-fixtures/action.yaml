@@ -28,6 +28,10 @@ inputs:
   upload:
     description: "Upload the filled fixtures. Set to false to rehearse a fill and discard its output."
     default: "true"
+outputs:
+  evm-impl:
+    description: "The EVM implementation the fixtures were filled with"
+    value: ${{ steps.evm-builder.outputs.impl }}
 runs:
   using: "composite"
   steps:
@@ -84,6 +88,7 @@ runs:
       with:
         name: fixtures_${{ inputs.release_name }}
         path: fixtures_${{ inputs.release_name }}.tar.gz
+        if-no-files-found: error
     - name: Upload fixture directory (split)
       if: inputs.upload == 'true' && inputs.split_label != ''
       uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
@@ -91,5 +96,5 @@ runs:
         name: fixtures__${{ inputs.split_label }}
         include-hidden-files: true
         path: fixtures_${{ inputs.release_name }}/
-        if-no-files-found: ignore
+        if-no-files-found: error
         retention-days: ${{ inputs.split_retention_days }}

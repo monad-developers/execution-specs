@@ -497,7 +497,9 @@ def check_transaction(
         effective_gas_price = priority_fee_per_gas + block_env.base_fee_per_gas
     else:
         if tx.gas_price < block_env.base_fee_per_gas:
-            raise InvalidBlock
+            raise InsufficientMaxFeePerGasError(
+                tx.gas_price, block_env.base_fee_per_gas
+            )
         effective_gas_price = tx.gas_price
 
     # Monad: the sender covers the gas fees the transaction is charged, at
@@ -1009,10 +1011,10 @@ def check_gas_limit(gas_limit: Uint, parent_gas_limit: Uint) -> bool:
     through as a parameter is greater than or equal to the *sum* of the
     parent's gas and the adjustment delta then the limit for gas is too high
     and fails this function's check. Similarly, if the limit is less than or
-    equal to the *difference* of the parent's gas and the adjustment delta *or*
-    the predefined ``LIMIT_MINIMUM`` then this function's check fails because
-    the gas limit doesn't allow for a sufficient or reasonable amount of gas to
-    be used on a block.
+    equal to the *difference* of the parent's gas and the adjustment delta,
+    *or* less than the predefined ``LIMIT_MINIMUM``, then this function's
+    check fails because the gas limit doesn't allow for a sufficient or
+    reasonable amount of gas to be used on a block.
 
     Parameters
     ----------

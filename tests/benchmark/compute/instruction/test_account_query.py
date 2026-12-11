@@ -21,7 +21,6 @@ from execution_testing import (
     Alloc,
     BenchmarkTestFiller,
     Block,
-    Bytecode,
     ExtCallGenerator,
     Fork,
     Hash,
@@ -63,102 +62,79 @@ def test_codesize(
     )
 
 
+@pytest.mark.repricing
 @pytest.mark.parametrize(
-    "max_code_size_ratio",
+    "copy_size,read_past_end",
     [
-        pytest.param(0, id="0 bytes"),
-        pytest.param(0.25, id="0.25x max code size"),
-        pytest.param(0.50, id="0.50x max code size"),
-        pytest.param(0.75, id="0.75x max code size"),
-        pytest.param(1.00, id="max code size"),
-    ],
-)
-@pytest.mark.parametrize(
-    "fixed_src_dst",
-    [
-        True,
-        False,
+        (0, False),
+        (32, False),
+        (32, True),
+        (256, False),
+        (256, True),
+        (1024, False),
+        (1024, True),
+        pytest.param(None, False, id="copy_size_max-read_past_end_False"),
+        pytest.param(None, True, id="copy_size_max-read_past_end_True"),
     ],
 )
 def test_codecopy(
     benchmark_test: BenchmarkTestFiller,
     fork: Fork,
-    max_code_size_ratio: float,
-    fixed_src_dst: bool,
+    copy_size: int | None,
+    read_past_end: bool,
 ) -> None:
-    """Benchmark CODECOPY instruction."""
-    max_code_size = fork.max_code_size()
-
-    size = int(max_code_size * max_code_size_ratio)
-
-    setup = Op.PUSH32(size)
-    src_dst = 0 if fixed_src_dst else Op.MOD(Op.GAS, 7)
-    attack_block = Op.CODECOPY(src_dst, src_dst, Op.DUP1)  # DUP1 copies size.
-
+    """Benchmark CODECOPY copying from the start or the end of the code."""
+    code_size = fork.max_code_size()
+    if copy_size is None:
+        copy_size = code_size
+    # The code is padded to the maximum size, so reading past the end
+    # copies the last copy_size - 1 code bytes and one byte past the end.
+    src_offset = code_size - copy_size + 1 if read_past_end else Op.PUSH0
     benchmark_test(
         target_opcode=Op.CODECOPY,
         code_generator=JumpLoopGenerator(
-            setup=setup,
-            attack_block=attack_block,
-            code_padding_opcode=Op.STOP,
-        ),
-    )
-
-
-@pytest.mark.repricing
-@pytest.mark.parametrize("mem_size", [0, 32, 256, 1024])
-@pytest.mark.parametrize(
-    "code_size",
-    [0, 32, 256, 1024, pytest.param(None, id="code_size_max")],
-)
-def test_codecopy_benchmark(
-    benchmark_test: BenchmarkTestFiller,
-    fork: Fork,
-    mem_size: int,
-    code_size: int | None,
-) -> None:
-    """Benchmark CODECOPY with varying memory and code size config."""
-    if code_size is None:
-        code_size = fork.max_code_size()
-
-    setup = Op.MSTORE8(mem_size, 0xFF) if mem_size > 0 else Bytecode()
-
-    attack_block = Op.CODECOPY(Op.PUSH0, Op.PUSH0, code_size)
-
-    benchmark_test(
-        target_opcode=Op.CODECOPY,
-        code_generator=JumpLoopGenerator(
-            setup=setup,
-            attack_block=attack_block,
+            attack_block=Op.CODECOPY(Op.PUSH0, src_offset, copy_size),
             code_padding_opcode=Op.INVALID,
         ),
     )
 
 
-@pytest.mark.repricing(copy_size=512)
+@pytest.mark.repricing
 @pytest.mark.parametrize(
-    "copy_size",
-    [0, 32, 256, 512, 1024, pytest.param(None, id="copy_size_max")],
+    "copy_size,read_past_end",
+    [
+        (0, False),
+        (32, False),
+        (32, True),
+        (256, False),
+        (256, True),
+        (1024, False),
+        (1024, True),
+        pytest.param(None, False, id="copy_size_max-read_past_end_False"),
+        pytest.param(None, True, id="copy_size_max-read_past_end_True"),
+    ],
 )
 def test_extcodecopy_warm(
     benchmark_test: BenchmarkTestFiller,
     pre: Alloc,
     fork: Fork,
     copy_size: int | None,
+    read_past_end: bool,
 ) -> None:
-    """Benchmark EXTCODECOPY instruction."""
+    """Benchmark EXTCODECOPY copying from the start or the end of the code."""
+    code_size = fork.max_code_size()
     if copy_size is None:
-        copy_size = fork.max_code_size()
-
-    copied_contract_address = pre.deploy_contract(
-        code=Op.JUMPDEST * copy_size,
-    )
-
+        copy_size = code_size
+    target = pre.deploy_contract(code=Op.JUMPDEST * code_size)
+    # Reading past the end copies the last copy_size - 1 code bytes and one
+    # byte past the end.
+    src_offset = code_size - copy_size + 1 if read_past_end else Op.PUSH0
     benchmark_test(
         target_opcode=Op.EXTCODECOPY,
         code_generator=JumpLoopGenerator(
-            setup=Op.PUSH10(copy_size) + Op.PUSH20(copied_contract_address),
-            attack_block=Op.EXTCODECOPY(Op.DUP4, 0, 0, Op.DUP2),
+            attack_block=Op.EXTCODECOPY(
+                target, Op.PUSH0, src_offset, copy_size
+            ),
         ),
     )
 
@@ -187,17 +163,10 @@ def test_ext_account_query_cold(
     absent_accounts: bool,
     gas_benchmark_value: int,
     tx_gas_limit: int,
-    fixed_opcode_count: int,
 ) -> None:
     """
     Benchmark stateful opcodes accessing cold accounts.
     """
-    if fixed_opcode_count:
-        pytest.skip(
-            "Cold-account queries need one unique account per opcode, "
-            "so the iteration count is gas-driven, not fixed"
-        )
-
     attack_gas_limit = gas_benchmark_value
 
     intrinsic_gas_cost_calc = fork.transaction_intrinsic_cost_calculator()
