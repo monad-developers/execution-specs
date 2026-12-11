@@ -510,6 +510,12 @@ def test_tx_invalid_first_in_block(
 
 
 @pytest.mark.inclusion_test
+@pytest.mark.monad_runloop(
+    pytest.mark.skip(
+        reason="Requires a test-controlled block gas limit; the monad "
+        "runloop fixes every block to the proposal gas limit."
+    )
+)
 @pytest.mark.valid_from("Frontier")
 @pytest.mark.parametrize(
     "gas_over_remaining",

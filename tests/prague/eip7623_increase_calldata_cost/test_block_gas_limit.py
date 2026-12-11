@@ -39,7 +39,17 @@ with_probe_gas_delta = pytest.mark.parametrize(
         pytest.param(
             1,
             id="exceeds_floor_inclusive_gas_used",
-            marks=pytest.mark.exception_test,
+            marks=[
+                pytest.mark.exception_test,
+                pytest.mark.monad_runloop(
+                    pytest.mark.skip(
+                        reason="Requires a test-controlled block gas "
+                        "limit; the monad runloop fixes every block to "
+                        "the proposal gas limit, so the over-limit tx no "
+                        "longer exceeds it."
+                    )
+                ),
+            ],
         ),
     ],
 )
