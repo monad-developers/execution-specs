@@ -306,15 +306,9 @@ jobs:
           else
             gh run download ${{ github.run_id }} -p "fixtures_*" --dir ./artifacts
             rm -rf ./artifacts/fixtures__*/
-            # Only benchmark features build genesis files (see
-            # build-fixtures), so any other failure here is real.
-            if [[ "$INPUT_FEATURE" == *benchmark* ]]; then
-              gh run download ${{ github.run_id }} -p "benchmark_genesis_*" --dir ./artifacts
-            fi
           fi
         env:
           GH_TOKEN: ${{ github.token }}
-          INPUT_FEATURE: ${{ inputs.feature }}
           ARTIFACT_RUN_ID: ${{ needs.setup.outputs.artifact_run_id }}
           ARTIFACT_NAME: ${{ needs.setup.outputs.artifact_name }}
 
