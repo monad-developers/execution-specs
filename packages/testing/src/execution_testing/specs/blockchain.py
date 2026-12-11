@@ -1385,6 +1385,9 @@ class BlockchainTest(BaseTest):
             requested = getattr(block, field)
             if requested is None or isinstance(requested, Removable):
                 continue
+            if monad_runloop and field in ("gas_limit", "prev_randao"):
+                # The monad runloop fixes these whatever the test asks for.
+                continue
             if getattr(header, field) != requested:
                 raise Exception(
                     f"test correctness: block number {int(env.number)} sets "
