@@ -379,7 +379,6 @@ def test_model_validate_files_uses_lazy_alloc_file(tmp_path: Path) -> None:
     alloc_path = tmp_path / "alloc.json"
     alloc_path.write_text(TEST_ALLOC.model_dump_json())
     _write_minimal_result(tmp_path / "result.json", TEST_ALLOC_STATE_ROOT)
-    (tmp_path / "senders_authorities.json").write_text("{}")
 
     output = TransitionToolOutput.model_validate_files(tmp_path)
 
@@ -404,10 +403,7 @@ def test_transition_tool_input_serializes_lazy_alloc_file(
     )
 
     input_data = TransitionToolInput(
-        alloc=lazy_alloc,
-        senders_authorities={},
-        txs=[],
-        env=Environment(),
+        alloc=lazy_alloc, txs=[], env=Environment()
     )
 
     out_dir = tmp_path / "out"
@@ -440,12 +436,7 @@ def test_to_files_copies_chained_lazy_alloc_file_without_serialize(
     source.write_bytes(source_bytes)
 
     lazy = LazyAllocFile(raw=source, _state_root=TEST_ALLOC_STATE_ROOT)
-    input_data = TransitionToolInput(
-        alloc=lazy,
-        senders_authorities={},
-        txs=[],
-        env=Environment(),
-    )
+    input_data = TransitionToolInput(alloc=lazy, txs=[], env=Environment())
 
     out_dir = tmp_path / "out"
     out_dir.mkdir()
@@ -464,12 +455,7 @@ def test_model_dump_json_exclude_alloc_omits_alloc_field(
     source = tmp_path / "alloc.json"
     source.write_text(TEST_ALLOC.model_dump_json())
     lazy = LazyAllocFile(raw=source, _state_root=TEST_ALLOC_STATE_ROOT)
-    input_data = TransitionToolInput(
-        alloc=lazy,
-        senders_authorities={},
-        txs=[],
-        env=Environment(),
-    )
+    input_data = TransitionToolInput(alloc=lazy, txs=[], env=Environment())
 
     full = json.loads(
         input_data.model_dump_json(by_alias=True, exclude_none=True)
@@ -664,7 +650,6 @@ def _output_with_opcode_count(counts: dict) -> TransitionToolOutput:
         alloc=LazyAllocJson(
             raw=TEST_ALLOC.model_dump(), _state_root=TEST_ALLOC_STATE_ROOT
         ),
-        senders_authorities={},
         result=result,
     )
 

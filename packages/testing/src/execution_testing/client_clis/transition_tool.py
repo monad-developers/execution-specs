@@ -10,7 +10,7 @@ import tempfile
 import textwrap
 import time
 from abc import abstractmethod
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import (
     Any,
@@ -337,7 +337,6 @@ class TransitionTool(EthereumCLI):
         """Transition tool files and data to pass between methods."""
 
         alloc: Alloc | LazyAlloc
-        senders_authorities: Dict[int, List[Address]]
         txs: List[Transaction]
         env: Environment
         fork: Fork
@@ -348,6 +347,9 @@ class TransitionTool(EthereumCLI):
         # The test corrupts the built block, so a backend that imports
         # what it builds (``ClientBackend``) must leave this block out.
         expect_invalid: bool = False
+        senders_authorities: Dict[int, List[Address]] = field(
+            default_factory=dict
+        )
 
         @property
         def fork_name(self) -> str:

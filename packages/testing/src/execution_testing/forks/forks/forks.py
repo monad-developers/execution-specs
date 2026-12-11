@@ -1659,6 +1659,20 @@ class MONAD_EIGHT(Prague):  # noqa: N801
         return False
 
     @classmethod
+    def engine_new_payload_version(cls) -> Optional[int]:
+        """
+        MONAD_EIGHT payloads cannot be sent over the engine API: they carry
+        a parent beacon block root and requests without blob hashes, which
+        no `engine_newPayload` version accepts.
+        """
+        return None
+
+    @classmethod
+    def engine_forkchoice_updated_version(cls) -> Optional[int]:
+        """MONAD_EIGHT does not set its canonical chain by forkchoice."""
+        return None
+
+    @classmethod
     def precompiles(cls) -> List[Address]:
         """
         At MONAD_EIGHT, a precompile for p256verify operation is added.

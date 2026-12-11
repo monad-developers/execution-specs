@@ -286,9 +286,7 @@ class ClientBackend:
             block_fork=block_fork,
         )
         alloc = LazyAllocJson(raw={}, _state_root=result.state_root)
-        return TransitionToolOutput(
-            alloc=alloc, senders_authorities={}, result=result
-        )
+        return TransitionToolOutput(alloc=alloc, result=result)
 
     def get_post_state_alloc(
         self, expected: Alloc, *, block_number: BlockNumberType = "latest"

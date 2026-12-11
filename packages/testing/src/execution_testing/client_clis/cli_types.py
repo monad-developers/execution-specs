@@ -761,10 +761,10 @@ class TransitionToolInput:
     """Transition tool input."""
 
     alloc: Alloc | LazyAlloc
-    senders_authorities: Dict[int, List[Address]]
     txs: List[Transaction]
     env: Environment
     blob_params: ForkBlobSchedule | None = None
+    senders_authorities: Dict[int, List[Address]] = field(default_factory=dict)
 
     def to_files(
         self, directory_path: Path, **model_dump_config: Any
@@ -900,11 +900,11 @@ class TransitionToolOutput:
     """Transition tool output."""
 
     alloc: LazyAlloc
-    senders_authorities: Dict[int, List[Address]]
     result: Result
     body: Bytes | None = None
     # Set only by a tool honoring ``TransitionTool.invariant_checks``.
     bal_witness: "BalWitness | None" = None
+    senders_authorities: Dict[int, List[Address]] = field(default_factory=dict)
 
     @classmethod
     def model_validate_files(
@@ -918,9 +918,7 @@ class TransitionToolOutput:
         `.materialize()` via `LazyAllocFile`, so the full file is never held in
         memory alongside the validated `Alloc`.
         """
-        senders_authorities_data = (
-            directory_path / "senders_authorities.json"
-        ).read_text()
+        senders_authorities_path = directory_path / "senders_authorities.json"
         result_data = (directory_path / "result.json").read_text()
         result = Result.model_validate_json(
             json_data=result_data, context=context
@@ -929,7 +927,11 @@ class TransitionToolOutput:
             raw=directory_path / "alloc.json",
             _state_root=result.state_root,
         )
-        senders_authorities = json.loads(senders_authorities_data)
+        senders_authorities = (
+            json.loads(senders_authorities_path.read_text())
+            if senders_authorities_path.exists()
+            else {}
+        )
         output = cls(
             result=result, alloc=alloc, senders_authorities=senders_authorities
         )
@@ -949,7 +951,7 @@ class TransitionToolOutput:
         alloc = LazyAllocJson(
             raw=response_json["alloc"], _state_root=result.state_root
         )
-        senders_authorities = response_json["senders_authorities"]
+        senders_authorities = response_json.get("senders_authorities", {})
         output = cls(
             result=result, alloc=alloc, senders_authorities=senders_authorities
         )
@@ -971,7 +973,7 @@ class TransitionToolOutput:
         alloc = LazyAllocStr(
             raw=json.dumps(parsed_json["alloc"]), _state_root=result.state_root
         )
-        senders_authorities = parsed_json["senders_authorities"]
+        senders_authorities = parsed_json.get("senders_authorities", {})
         output = cls(
             result=result, alloc=alloc, senders_authorities=senders_authorities
         )

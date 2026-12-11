@@ -82,9 +82,7 @@ class _Backend:
             **self.reported,
         )
         return TransitionToolOutput(
-            alloc=LazyAllocJson(raw={}, _state_root=Hash(0)),
-            senders_authorities={},
-            result=result,
+            alloc=LazyAllocJson(raw={}, _state_root=Hash(0)), result=result
         )
 
 

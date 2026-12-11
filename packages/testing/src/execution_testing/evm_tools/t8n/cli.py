@@ -46,7 +46,7 @@ def t8n_arguments(subparsers: argparse._SubParsersAction) -> None:
         "--input.senders_authorities",
         dest="input_senders_authorities",
         type=str,
-        default="senders_authorities.json",
+        default=None,
     )
     t8n_parser.add_argument(
         "--input.env", dest="input_env", type=str, default="env.json"
@@ -351,8 +351,12 @@ def build_t8n_from_cli_options(
     testing_fork = _testing_fork_from_spec_hardfork(fork_module)
 
     raw_alloc_json = _read_json_input(options.input_alloc, stdin, "alloc")
-    raw_senders_authorities_json = _read_json_input(
-        options.input_senders_authorities, stdin, "senders_authorities"
+    raw_senders_authorities_json = (
+        _read_json_input(
+            options.input_senders_authorities, stdin, "senders_authorities"
+        )
+        if options.input_senders_authorities is not None
+        else {}
     )
     raw_env_json = _read_json_input(options.input_env, stdin, "env")
     raw_txs_json = _read_json_input(options.input_txs, stdin, "txs")

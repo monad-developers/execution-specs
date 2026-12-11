@@ -202,7 +202,6 @@ def _run(t8n: TransitionTool, fork: Fork, txs: List[Transaction]) -> Any:
     return t8n.evaluate(
         transition_tool_data=TransitionTool.TransitionToolData(
             alloc=alloc,
-            senders_authorities={},
             txs=txs,
             env=env,
             fork=fork,

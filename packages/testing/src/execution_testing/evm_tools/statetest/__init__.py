@@ -142,7 +142,6 @@ def run_test_case(
             {
                 "env": env,
                 "alloc": alloc,
-                "senders_authorities": {},
                 "txs": txs,
             }
         )
@@ -153,8 +152,6 @@ def run_test_case(
     t8n_args = [
         "t8n",
         "--input.alloc",
-        "stdin",
-        "--input.senders_authorities",
         "stdin",
         "--input.env",
         "stdin",
