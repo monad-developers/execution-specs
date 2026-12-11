@@ -11,6 +11,7 @@ from typing import (
     Mapping,
     Optional,
     Sized,
+    Tuple,
     Type,
 )
 
@@ -1946,6 +1947,39 @@ class Bogota(
     """Bogota fork."""
 
     pass
+
+
+class MONAD_NEXT(MONAD_TEN, deployed=False):  # noqa: N801
+    """MONAD_NEXT fork, adding MIP-11 to MONAD_TEN."""
+
+    @classmethod
+    def precompiles(cls) -> List[Address]:
+        """
+        At MONAD_NEXT, the distribution precompile is added.
+
+        DISTRIBUTION = 0x1003
+        """
+        return [
+            Address(0x1003, label="DISTRIBUTION"),
+        ] + super(MONAD_NEXT, cls).precompiles()
+
+    @classmethod
+    def distribution_account(cls) -> Address | None:
+        """MIP-11 collects priority fees and transfers at 0x1003."""
+        return Address(0x1003, label="DISTRIBUTION")
+
+    @classmethod
+    def distribution_system_call(
+        cls, *, block_leader: Address
+    ) -> Tuple[Address, Bytes] | None:
+        """
+        MIP-11 ends every block with a system transaction calling
+        `syscallDistribute(address)` on the distribution account.
+        """
+        return (
+            Address(0x1003),
+            Bytes(bytes.fromhex("720a5e1d") + bytes(12) + bytes(block_leader)),
+        )
 
 
 class MONAD_NEXT_AMSTERDAM(  # noqa: N801

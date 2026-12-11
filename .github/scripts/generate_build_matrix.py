@@ -76,6 +76,7 @@ FORK_ORDER = [
     "MONAD_NINE",
     "MONAD_TEN",
     "MONAD_NEXT_AMSTERDAM",
+    "MONAD_NEXT",
 ]
 
 FORK_INDEX = {name: i for i, name in enumerate(FORK_ORDER)}

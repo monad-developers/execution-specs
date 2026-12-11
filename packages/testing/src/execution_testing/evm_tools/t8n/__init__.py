@@ -399,6 +399,18 @@ class T8N(Load):
                 data=block_env.parent_beacon_block_root,
             )
 
+        if self.fork.has_execute_block_prelude:
+            self.fork.execute_block_prelude(block_env)
+
+        if self.fork.has_validate_system_transactions:
+            try:
+                fork_txs = tuple(map(self.convert_transaction, self.txs))
+            except UnsupportedTxError:
+                # The malformed transaction is rejected in `_process_txs`.
+                pass
+            else:
+                self.fork.validate_system_transactions(fork_txs)
+
         if self.fork.has_compute_requests_hash:
             self.fork.process_unchecked_system_transaction(
                 block_env=block_env,

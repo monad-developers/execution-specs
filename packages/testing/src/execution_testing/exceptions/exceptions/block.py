@@ -172,6 +172,17 @@ class BlockException(ExceptionBase):
     Transaction emits a `DepositEvent` in the deposit contract (EIP-6110), but
     the layout of the event does not match the required layout.
     """
+    SYSTEM_TRANSACTION_MISPLACED = auto()
+    """
+    Block's system transactions are out of place: the distribution system
+    transaction (MIP-11) is missing, duplicated or not last, or another
+    system transaction follows a user transaction.
+    """
+    INVALID_SYSTEM_TRANSACTION = auto()
+    """
+    A system transaction in the block is malformed: wrong type, target,
+    gas, value or input.
+    """
     # --- Block-Level Access Lists (EIP-7928) --- #
     INVALID_BLOCK_ACCESS_LIST = auto()
     """Block's access list is invalid."""

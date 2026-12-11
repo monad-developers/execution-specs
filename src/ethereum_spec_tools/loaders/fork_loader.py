@@ -245,6 +245,26 @@ class ForkLoad:
         return hasattr(module, "compute_requests_hash")
 
     @property
+    def validate_system_transactions(self) -> Any:
+        """validate_system_transactions function of the fork (MIP-11)."""
+        return self._module("fork").validate_system_transactions
+
+    @property
+    def has_validate_system_transactions(self) -> bool:
+        """Check if the fork validates system transaction placement."""
+        return hasattr(self._module("fork"), "validate_system_transactions")
+
+    @property
+    def execute_block_prelude(self) -> Any:
+        """execute_block_prelude function of the fork."""
+        return self._module("fork").execute_block_prelude
+
+    @property
+    def has_execute_block_prelude(self) -> bool:
+        """Check if the fork runs a block prelude (clears the proposer)."""
+        return hasattr(self._module("fork"), "execute_block_prelude")
+
+    @property
     def Bloom(self) -> Any:
         """Bloom class of the fork."""
         return self._module("fork_types").Bloom

@@ -32,6 +32,11 @@ class TransactionException(ExceptionBase):
     Transaction `nonce` is not allowed to be max_uint64 - 1 (this is probably
     TransactionTest).
     """
+    SYSTEM_TRANSACTION_FAILED = auto()
+    """
+    A system transaction failed during execution, which invalidates the
+    block.
+    """
     NONCE_IS_MAX = auto()
     """
     Transaction `nonce` is not allowed to be max_uint64 - 1 (this is

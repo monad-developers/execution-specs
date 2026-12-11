@@ -116,9 +116,11 @@ def test_call_precompile_range_boundaries(
         + Op.SSTORE(1, call_opcode(gas=0, address=address)),
     )
     tx = Transaction(to=contract, sender=pre.fund_eoa())
+    # Monad's distribution precompile accepts an empty input at no cost.
+    fails_without_gas = warm and address != fork.distribution_account()
     post = {
         contract: Account(
-            storage={0: call.gas_cost(fork), 1: 0 if warm else 1}
+            storage={0: call.gas_cost(fork), 1: 0 if fails_without_gas else 1}
         )
     }
     state_test(pre=pre, post=post, tx=tx)

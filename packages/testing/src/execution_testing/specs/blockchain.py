@@ -86,6 +86,7 @@ from execution_testing.fixtures.common import (
 from execution_testing.fixtures.post_verifications import PostVerifications
 from execution_testing.forks import MONAD_EIGHT, Fork, Requests
 from execution_testing.test_types import (
+    EOA,
     Account,
     Alloc,
     Environment,
@@ -108,6 +109,12 @@ from .helpers import (
     RecordedPostStateContext,
     verify_block,
     verify_transactions,
+)
+
+# Signer of Monad system transactions, with a fixed, publicly known key.
+SYSTEM_SENDER = Address(0x6F49A8F621353F12378D0046E7D7E4B9B249DC9E)
+SYSTEM_SENDER_KEY = (
+    0xB0358E6D701A955D9926676F227E40172763296B317FF554E49CDF2C2C35F8A7
 )
 
 
@@ -344,6 +351,11 @@ class Block(Header):
     """
     txs: List[Transaction] = Field(default_factory=list)
     """List of transactions included in the block."""
+    omit_distribution_system_transaction: bool = False
+    """
+    If set, the block is built without the trailing distribution system
+    transaction the fork requires.
+    """
     ommers: List[Header] | None = None
     """List of ommer headers included in the block."""
     withdrawals: List[Withdrawal] | None = None
@@ -976,6 +988,46 @@ class BlockchainTest(BaseTest):
             ).with_rlp(txs=[]),
         )
 
+    def with_distribution_system_transaction(
+        self,
+        *,
+        fork: Fork,
+        env: Environment,
+        txs: List[Transaction],
+        previous_alloc: Alloc | LazyAlloc,
+    ) -> List[Transaction]:
+        """
+        Append the system transaction the fork requires at the end of
+        every block, naming the fee recipient as the block leader.
+
+        A block that already carries a system transaction to the same
+        target is left unchanged, so a test can supply its own.
+        """
+        call = fork.distribution_system_call(block_leader=env.fee_recipient)
+        if call is None:
+            return txs
+        to, data = call
+        system_txs = [tx for tx in txs if tx.sender == SYSTEM_SENDER]
+        if any(tx.to == to for tx in system_txs):
+            return txs
+        alloc = (
+            previous_alloc.materialize()
+            if isinstance(previous_alloc, LazyAlloc)
+            else previous_alloc
+        )
+        system_account = alloc.get(SYSTEM_SENDER)
+        nonce = 0 if system_account is None else int(system_account.nonce)
+        distribution_tx = Transaction(
+            ty=0,
+            nonce=nonce + len(system_txs),
+            gas_limit=0,
+            gas_price=0,
+            to=to,
+            data=data,
+            sender=EOA(key=SYSTEM_SENDER_KEY),
+        )
+        return txs + [distribution_tx.with_signature_and_sender()]
+
     def generate_block_data(
         self,
         t8n: FillerBackend,
@@ -1059,6 +1111,11 @@ class BlockchainTest(BaseTest):
                     "mark the test `invalid_tx_not_last` when the trailing "
                     "transactions are the point"
                 )
+
+        if not block.omit_distribution_system_transaction:
+            txs = self.with_distribution_system_transaction(
+                fork=fork, env=env, txs=txs, previous_alloc=previous_alloc
+            )
 
         transition_tool_output = t8n.evaluate(
             transition_tool_data=TransitionTool.TransitionToolData(

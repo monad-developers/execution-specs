@@ -660,6 +660,10 @@ def test_selfdestruct_to_precompile(
         success=is_success,
         beneficiary_has_code=False,  # Precompiles don't have stored code
     )
+    if precompile == fork.distribution_account():
+        # Monad's distribution system transaction empties its account at
+        # the end of the block.
+        post[precompile] = Account.NONEXISTENT
 
     blockchain_test(
         pre=pre,
@@ -770,6 +774,10 @@ def test_selfdestruct_to_precompile_state_access_boundary(
         success=operation_success,
         beneficiary_has_code=False,  # Precompiles don't have stored code
     )
+    if precompile == fork.distribution_account():
+        # Monad's distribution system transaction empties its account at
+        # the end of the block.
+        post[precompile] = Account.NONEXISTENT
 
     blockchain_test(
         pre=pre,

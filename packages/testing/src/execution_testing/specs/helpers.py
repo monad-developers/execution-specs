@@ -449,6 +449,11 @@ def verify_transactions(
         )
         info.verify(strict_match=transition_tool_exceptions_reliable)
         if error_message is None:
+            if result.block_exception is not None and receipt_index >= len(
+                result.receipts
+            ):
+                # The block was rejected before this transaction ran.
+                break
             actual_receipt = result.receipts[receipt_index]
             verify_transaction_receipt(
                 transaction_index=i,
