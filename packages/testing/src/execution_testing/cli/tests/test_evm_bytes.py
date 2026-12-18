@@ -228,7 +228,7 @@ def test_evm_bytes_round_trip(opcode: Op) -> None:
     """
     length = opcode.data_portion_length
     for immediate in _immediates(opcode):
-        bytecode = opcode.int().to_bytes(1, "big") + immediate
+        bytecode = bytes(opcode) + immediate
         expected = bytecode + b"\x00" * (length - len(immediate))
         assert _round_trip(bytecode) == expected, (
             f"Bytecode does not round-trip via evm_bytes: {bytecode.hex()}"
@@ -243,7 +243,7 @@ def test_evm_bytes_round_trip_random_code() -> None:
         bytecode = b""
         for _ in range(rng.randint(1, 12)):
             opcode = rng.choice(opcodes)
-            bytecode += opcode.int().to_bytes(1, "big") + rng.randbytes(
+            bytecode += bytes(opcode) + rng.randbytes(
                 opcode.data_portion_length
             )
         assert _round_trip(bytecode) == bytecode, (

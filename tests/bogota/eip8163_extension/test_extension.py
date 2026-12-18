@@ -20,6 +20,7 @@ from execution_testing import (
     Transaction,
     TransactionReceipt,
 )
+from execution_testing.forks import MONAD_EIGHT
 
 from .spec import ref_spec_8163
 
@@ -66,15 +67,16 @@ def test_top_level_call(
         fork.transaction_intrinsic_cost_calculator()() + opcode.gas_cost(fork)
     )
     gas_limit = 2 * execution_gas
+    # Monad bills the whole gas limit whatever the outcome, so there the
+    # normal halt keeps no gas either.
+    refunded = not all_gas_consumed and not fork >= MONAD_EIGHT
     tx = Transaction(
         gas_limit=gas_limit,
         to=contract_address,
         sender=pre.fund_eoa(),
         expected_receipt=TransactionReceipt(
             status=int(success),
-            cumulative_gas_used=(
-                gas_limit if all_gas_consumed else execution_gas
-            ),
+            cumulative_gas_used=execution_gas if refunded else gas_limit,
         ),
     )
 
@@ -199,7 +201,19 @@ def test_solo_extension_bytes(
 
 @pytest.mark.parametrize(
     "following",
-    [pytest.param(bytes([b]), id=f"0x{b:02x}") for b in range(0x100)],
+    [
+        pytest.param(
+            bytes([b]),
+            id=f"0x{b:02x}",
+            # MIP-18 defines CALLSTACKDEPTH and CALLERN.
+            marks=pytest.mark.not_valid_for(
+                "MONAD_NEXT", subsequent_forks=True
+            )
+            if b in (0x00, 0x01)
+            else (),
+        )
+        for b in range(0x100)
+    ],
 )
 def test_extension_followed_by_any_byte(
     state_test: StateTestFiller,
